@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local user data
+voicemonk_settings.json
+soundboard_data.json
+.claude/

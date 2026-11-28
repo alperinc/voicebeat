@@ -4,7 +4,8 @@ echo   Voicemonk - Kurulum
 echo ============================================
 echo.
 
-set PYTHON=C:\Users\REPO\AppData\Local\Programs\Python\Python314\python.exe
+set "PYTHON=%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
+if not exist "%PYTHON%" set "PYTHON=python"
 echo [1/2] Python paketleri yukleniyor...
 "%PYTHON%" -m pip install -r requirements.txt
 if errorlevel 1 (
