@@ -4,12 +4,15 @@ import uuid
 import numpy as np
 import pygame
 import soundfile as sf
-from scipy.signal import resample as scipy_resample
+
+from .paths import ROOT
+from math import gcd
+from scipy.signal import resample_poly
 
 pygame.mixer.pre_init(44100, -16, 2, 512)
 pygame.mixer.init()
 
-TARGET_SR = 44100
+TARGET_SR = 48000  # engine rate: decoded once at load, so playback never resamples
 
 
 def _load_mono_f32(path: str, target_sr: int = TARGET_SR) -> np.ndarray | None:
@@ -18,16 +21,16 @@ def _load_mono_f32(path: str, target_sr: int = TARGET_SR) -> np.ndarray | None:
         if data.ndim > 1:
             data = data.mean(axis=1)
         if sr != target_sr:
-            n    = max(1, int(len(data) * target_sr / sr))
-            data = scipy_resample(data, n).astype(np.float32)
+            g = gcd(int(sr), target_sr)
+            data = resample_poly(data, target_sr // g, int(sr) // g).astype(np.float32)
         return data
     except Exception:
         return None
 
 
 class SoundboardPlayer:
-    def __init__(self, save_path: str = "soundboard_data.json"):
-        self.save_path = save_path
+    def __init__(self, save_path: str | None = None):
+        self.save_path = save_path or str(ROOT / "soundboard_data.json")
         self._sounds: dict[str, dict] = {}
         self._engine  = None
 
@@ -103,6 +106,10 @@ class SoundboardPlayer:
         if sound_id in self._sounds:
             self._sounds[sound_id]["key"] = key
 
+    def rename(self, sound_id: str, name: str):
+        if sound_id in self._sounds:
+            self._sounds[sound_id]["name"] = name
+
     def all_sounds(self) -> dict[str, dict]:
         return {
             sid: {"path": v["path"], "name": v["name"], "key": v["key"]}
@@ -118,7 +125,7 @@ class SoundboardPlayer:
         ]
         try:
             with open(self.save_path, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
+                json.dump(data, f, indent=2, ensure_ascii=False)
         except Exception:
             pass
 

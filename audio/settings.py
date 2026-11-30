@@ -2,7 +2,23 @@ import json
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-SETTINGS_PATH = Path(__file__).resolve().parent.parent / "voicemonk_settings.json"
+from .paths import ROOT
+SETTINGS_PATH = ROOT / "voicebeat_settings.json"
+LEGACY_PATH = ROOT / "voicemonk_settings.json"
+
+DEFAULT_HOTKEYS = {
+    "toggle_power": "",
+    "toggle_voice": "ctrl+alt+f9",
+    "voice_on": "",
+    "voice_off": "",
+    "toggle_hear_myself": "ctrl+alt+f10",
+    "hear_on": "",
+    "hear_off": "",
+    "toggle_mute": "ctrl+alt+f11",
+    "stop_sounds": "ctrl+alt+f12",
+    "random_voice": "",
+    "show_window": "",
+}
 
 
 @dataclass
@@ -18,23 +34,31 @@ class Settings:
     gate_enabled: bool = True
     gate_threshold_db: int = -50
     soundboard_volume: int = 85
+    input_gain: int = 100
+    monitor_volume: int = 100
+    language: str = "en"
     hostapi: str = "Windows WASAPI"  # "MME" if a device stays silent under WASAPI
-    hotkeys: dict = field(default_factory=lambda: {
-        "toggle_voice": "ctrl+alt+f9",
-        "toggle_hear_myself": "ctrl+alt+f10",
-        "toggle_mute": "ctrl+alt+f11",
-        "stop_sounds": "ctrl+alt+f12",
-    })
+    start_minimized: bool = False
+    auto_start: bool = False
+    previous_default_mic: str = ""  # Windows device id to restore when "default mic" is turned off
+    hotkeys: dict = field(default_factory=lambda: dict(DEFAULT_HOTKEYS))
+    voice_hotkeys: dict = field(default_factory=dict)  # voice key -> combo
 
     @classmethod
     def load(cls) -> "Settings":
-        try:
-            raw = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        raw = None
+        for path in (SETTINGS_PATH, LEGACY_PATH):
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+                break
+            except (OSError, ValueError):
+                continue
+        if raw is None:
             return cls()
         known = {f.name for f in fields(cls)}
         s = cls(**{k: v for k, v in raw.items() if k in known})
-        s.hotkeys = {**cls().hotkeys, **(s.hotkeys or {})}
+        s.hotkeys = {**DEFAULT_HOTKEYS, **(s.hotkeys or {})}
+        s.voice_hotkeys = dict(s.voice_hotkeys or {})
         return s
 
     def save(self) -> None:

@@ -1,0 +1,32 @@
+VOICE BEAT — GÖRSEL DOSYALARI
+=============================
+Buradaki dosyaları düzenleyip aynı adla kaydet, programı yeniden aç, hemen görünür.
+PNG / JPG / WEBP olabilir. Görseller kutuya "doldur + ortala" şeklinde oturur,
+fazlası kenarlardan kırpılır — önemli şeyleri ortaya yakın tut.
+Köşe yuvarlatmayı ve daire kırpmayı program kendisi yapar, sen dikdörtgen/kare ver.
+Bir dosyayı silersen program o parça için kendi çizdiği tasarıma döner.
+
+banners/  (yazılar ve butonlar programdan gelir, görsel sadece arka plan)
+  voices.png      Sesler sayfası üst banner        1840 x 380   (ekranda ~920 x 190)
+  soundboard.png  Soundboard sayfası üst banner    1840 x 380   (ekranda ~920 x 190)
+  panel.png       Sağ panelin üstündeki görsel      600 x 264   (ekranda 300 x 132)
+  Not: banner genişliği pencere boyutuna göre değişir; sol tarafa yazı geldiği için
+  sol yarıyı sade bırak.
+
+voices/   Ses avatarları — ŞEFFAF arka planlı PNG, 1024 x 1024 (veya 512 x 512)
+  Dairenin rengini program çizer: normalde koyu gri, seçili olunca turuncu.
+  Görsel sadece karakter/nesne olmalı, arka planı şeffaf. Turuncu kullanma.
+  Dosya yoksa program o ses için kendi ikonunu çizer.
+  Hazır promptlar, ölçüler ve dosya adları: voices/PROMPTLAR.md
+
+tiles/    Soundboard kartları (köşeleri yuvarlanır)  352 x 352
+  _ornek.png        Şablon — program kullanmaz, düzenlemek için başlangıç.
+  default.png       Koyarsan TÜM soundboard sesleri bu görseli kullanır.
+  <ses adı>.png     Tek bir sese özel görsel. Ad, soundboard'da görünen adla aynı olmalı.
+                    (örn. "Airhorn.png")
+
+brand/    Logolar (senin verdiğin dosyalardan kırpıldı)
+  vb_icon.png       Sol menüdeki logo
+  wordmark.png      Üst çubuktaki "voice beat" yazısı
+  vb_glow.png       Banner'lardaki parlayan logo
+  app_icon.png/.ico Pencere ikonu

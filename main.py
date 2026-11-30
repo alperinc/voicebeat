@@ -1,14 +1,22 @@
 import sys
+
 from PyQt6.QtWidgets import QApplication
-from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QFont
+
+from ui.icons import load_fonts
 from ui.main_window import MainWindow
 
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("Voicemonk")
-    window = MainWindow()
-    window.show()
+    app.setApplicationName("Voice Beat")
+    family = load_fonts()
+    app.setFont(QFont(family, 9))
+    window = MainWindow(family)
+    if window._settings.start_minimized:
+        window.showMinimized()
+    else:
+        window.show()
     sys.exit(app.exec())
 
 

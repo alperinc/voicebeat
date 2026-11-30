@@ -1,8 +1,13 @@
 __pycache__/
+*.pyc
+voxshift-main/
+voicemonk_settings.json
+voicebeat_settings.json
+voicebeat_settings.tmp
+voicemonk_settings.tmp
+soundboard_data.json
+build/
+dist/
 *.py[cod]
 .venv/
-
-# Local user data
-voicemonk_settings.json
-soundboard_data.json
 .claude/

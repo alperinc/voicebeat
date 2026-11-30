@@ -1,6 +1,5 @@
 @echo off
 cd /d "%~dp0"
-set "PYTHON=%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
-if not exist "%PYTHON%" set "PYTHON=python"
+set PYTHON=C:\Users\REPO\AppData\Local\Programs\Python\Python314\python.exe
 "%PYTHON%" main.py
 if errorlevel 1 pause

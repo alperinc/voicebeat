@@ -1,11 +1,10 @@
 @echo off
 echo ============================================
-echo   Voicemonk - Kurulum
+echo   Voice Beat - Kurulum
 echo ============================================
 echo.
 
-set "PYTHON=%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
-if not exist "%PYTHON%" set "PYTHON=python"
+set PYTHON=C:\Users\REPO\AppData\Local\Programs\Python\Python314\python.exe
 echo [1/2] Python paketleri yukleniyor...
 "%PYTHON%" -m pip install -r requirements.txt
 if errorlevel 1 (

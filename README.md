@@ -1,78 +1,160 @@
-# Voicemonk — Voice Changer & Soundboard
+<p align="center">
+  <img src="docs/banner.png" alt="Voice Beat" width="100%">
+</p>
 
-A real-time voice changer and soundboard for Windows. Voicemonk takes your microphone, applies a voice effect,
-equalizer and noise gate, and sends the result to a virtual microphone (VB-Cable) so Discord, OBS, games or any
-call app hear the changed voice. Soundboard clips are mixed into the same output.
+<p align="center">
+  <b>Open-source real-time voice changer &amp; soundboard for Windows.</b><br>
+  Change your voice live in Discord, games, OBS or any call app, and blast soundboard clips into the same mic.
+</p>
 
-> 🇹🇷 Windows için gerçek zamanlı ses değiştirici ve soundboard. Mikrofon sesine efekt, ekolayzer ve gürültü
-> engelleyici uygular, sonucu sanal mikrofona (VB-Cable) gönderir. Discord, OBS ve oyunlar değişmiş sesi duyar;
-> soundboard sesleri de aynı çıkışa karışır.
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Windows-0078D6" alt="Windows">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB" alt="Python">
+  <img src="https://img.shields.io/badge/UI-PyQt6-41CD52" alt="PyQt6">
+  <img src="https://img.shields.io/badge/latency-%E2%89%A432%20ms-ff6a00" alt="Latency">
+</p>
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB) ![PyQt6](https://img.shields.io/badge/UI-PyQt6-41CD52) ![Windows](https://img.shields.io/badge/platform-Windows-0078D6)
+> 🇹🇷 Windows için açık kaynaklı, gerçek zamanlı ses değiştirici ve soundboard. Mikrofonuna efekt uygular ve
+> sonucu sanal mikrofona (VB-Cable) gönderir; Discord, oyunlar ve OBS değişmiş sesini duyar. Soundboard sesleri de
+> aynı mikrofondan karşı tarafa gider. Arayüz İngilizce ve Türkçe.
 
-<!-- Screenshots: voice effects tab, soundboard tab -->
+![Voices](docs/screenshots/voices.png)
 
 ## Features
 
-**Voice**
-- 20 voice presets in a Turkish catalog, grouped by category: pitch (deep, giant, chipmunk, baby), gender
-  (male → female, female → male), robot, monster, device (radio, telephone, megaphone), space (cave, stadium) and
-  fun (auto-tune, drunk, whisper)
-- 3-band equalizer: bass below 300 Hz, mid 300–3000 Hz, treble above 3000 Hz
-- Noise gate with adjustable threshold and a soft limiter on the output
-- "Hear myself" monitor on a separate device (headphones), with its own buffer so it does not add delay to the
-  main output
-- If an effect fails, the app falls back to the clean voice instead of cutting the audio
+### 🎙 Voice changer
+- **21 real-time voices** in 9 categories: Deep, Giant, Chipmunk, Baby, Male → Female, Female → Male, Robot,
+  Dalek, Demon, Alien, Ghost, Radio, Telephone, Megaphone, Cave, Stadium Announcer, Auto-Tune, Drunk, Whisper and more.
+- **Own DSP engine**, no AI models and no heavy downloads:
+  - Phase-vocoder pitch shifter with formant control.
+  - Auto-tune.
+  - Filter-bank vocoder.
+  - LPC whisper.
+  - Freeverb-style reverb.
+  - Echo, chorus, ring modulator, bitcrusher, distortion and compressor.
+- **Low latency**: 48 kHz with 512-sample blocks. Pitch voices add at most ~32 ms; every other voice adds none.
+- **3-band EQ**, voice volume, mic gain and a **noise gate** that cuts keyboard and fan noise while you're silent.
+- **Hear myself** monitor on your headphones without adding delay to the main output.
+- **Custom voices** from simple JSON files, no code needed (see below).
 
-**Soundboard**
-- Add MP3, WAV, OGG or FLAC files and assign a hotkey to each (e.g. `num7`, `f5`, `ctrl+1`)
-- Clips play locally and are also mixed into the virtual microphone, so others hear them
-- Separate volume, stop-all button, and the list is restored on the next start
+### 🔊 Soundboard
+![Soundboard](docs/screenshots/soundboard.png)
 
-**App**
-- Global hotkeys that work while you are in a game:
+- Add any **MP3, WAV, OGG or FLAC** from your computer, several at once.
+- Clips play in your headphones **and go to the virtual mic**, so the other side hears them exactly like your voice.
+  This works even while the voice changer is powered off.
+- Per-sound **global hotkeys**, rename, remove, stop all, and a separate soundboard volume.
 
-  | Action | Default |
-  |---|---|
-  | Voice effect on/off | `Ctrl+Alt+F9` |
-  | Hear myself on/off | `Ctrl+Alt+F10` |
-  | Mute | `Ctrl+Alt+F11` |
-  | Stop all sounds | `Ctrl+Alt+F12` |
+### ⌨️ Global shortcuts
+![Shortcuts](docs/screenshots/settings-shortcuts.png)
 
-- Input, output and monitor devices are remembered; the virtual cable is picked automatically on first start
-- Low-latency audio: 48 kHz, 512-sample blocks, WASAPI with MME fallback for devices that stay silent under WASAPI
-- Dark PyQt6 interface in Turkish
+- **11 system shortcuts** work everywhere, even in-game:
+  - Power, voice changer on / off / toggle
+  - Hear myself on / off / toggle
+  - Mute, stop all sounds
+  - Random voice, bring to front
+- **Voice shortcuts**: bind a key to any voice to switch to it instantly.
+- Click **Add shortcut** and press the key or combination you want.
+
+### ⚙️ Settings
+| Audio | General |
+|---|---|
+| ![Audio settings](docs/screenshots/settings-audio.png) | ![General settings](docs/screenshots/settings-general.png) |
+
+**Audio tab**
+- Live input and output level meters.
+- Mic gain and headphone volume.
+- Noise gate threshold.
+- Audio driver switch (WASAPI / MME / DirectSound).
+
+**General tab**
+- **Set Voice Beat as default microphone** in one click; your previous mic comes back when you turn it off.
+- Launch at startup and start minimized.
+- Start audio automatically.
+- Language: English / Türkçe.
+
+## Quick start
+
+1. Install **[VB-Audio Virtual Cable](https://vb-audio.com/Cable)** (free) and restart your PC.
+2. Run Voice Beat:
+   - **From source**: install Python 3.10+, run `setup.bat` (or `pip install -r requirements.txt`), then
+     `run.bat` / `python main.py`.
+   - **As an .exe**: run `build.bat`, then start `dist\Voice Beat\Voice Beat.exe`.
+3. Pick your devices in the bottom bar:
+   - **Microphone** = your real mic
+   - **Virtual Cable** = `CABLE Input`
+   - **Headphones** = your headset
+4. Press the **power** button. The big **mic** button toggles the voice effect.
+5. In Discord or your game, select **`CABLE Output`** as the input device, or enable *Set Voice Beat as default
+   microphone* in Settings → General.
+
+**Discord tips**
+- Turn off **Noise Suppression (Krisp)** and **Echo Cancellation**. Discord treats music and effects as noise and filters them out.
+- Use **Voice Activity** instead of Push-to-Talk if you want soundboard clips to go through without holding a key.
+
+If the level meter doesn't move, switch the driver to **MME** in Settings → Audio → Advanced.
+Global hotkeys use the `keyboard` package. If they don't react inside a game running as administrator, run
+Voice Beat as administrator too.
 
 ## How it works
 
 ```
-Microphone ──► noise gate ──► voice effect ──► EQ ──► volume ──► limiter ──► VB-Cable (virtual mic)
-                                                          ▲                    └──► monitor (headphones)
-                                    soundboard clips ─────┘
+Microphone ─► gain ─► noise gate ─► voice chain ─► EQ ─► volume ─┬─► limiter ─► CABLE Input ══► "CABLE Output" mic
+                                                                  │                              (Discord / games / OBS)
+                                        soundboard clips ─────────┘
+                                                                  └─► Hear-myself monitor (headphones)
 ```
 
-| Module | Purpose |
+| Path | Purpose |
 |---|---|
-| `audio/engine.py` | Duplex audio stream (sounddevice), EQ, gate, limiter, soundboard mixing, monitor output |
-| `audio/voices.py` | Voice catalog: Turkish names, descriptions, icons, colors and categories |
-| `audio/soundboard.py` | Loads clips, local playback (pygame) and resampling for the virtual mic |
-| `audio/settings.py` | Settings saved as JSON with safe atomic writes |
-| `ui/` | Main window, voice effects tab, soundboard tab, styles |
+| `audio/fx.py` | DSP library: biquads, pitch/formant shifter, vocoder, LPC whisper, reverb, echo, chorus, dynamics… |
+| `audio/voices.py` | Voice catalog and loader for custom JSON voices |
+| `audio/engine.py` | Duplex WASAPI stream, EQ, gate, limiter, soundboard mixing, monitor and soundboard-only output |
+| `audio/soundboard.py` | Clip loading, local playback, routing to the virtual mic |
+| `audio/default_mic.py` | Reads / sets the Windows default recording device |
+| `ui/` | PyQt6 interface: voices, soundboard, settings, side panel, custom painted widgets, i18n |
+| `assets/` | Logos, fonts, banners, voice avatars and soundboard tile art (all replaceable) |
 
-> The effect engine (`dsp/`) and voice preset files (`voices/`) will be added in a later update.
+## Custom voices
 
-## Setup
+Drop a JSON file into `custom_voices/` and it shows up under the **Custom** category:
 
-1. Install Python 3.10 or newer.
-2. Install [VB-Cable](https://vb-audio.com/Cable) (free virtual audio driver) and restart the computer.
-3. Run `setup.bat`, or:
+```json
+{
+  "name": "Haunted Radio",
+  "description": "Deep + radio + reverb",
+  "color": "#7c5cff",
+  "chain": [
+    {"fx": "pitch", "semitones": -3, "formant": -2},
+    {"fx": "bandpass", "freq": 1500, "q": 0.8},
+    {"fx": "ringmod", "freq": 45, "mix": 0.4},
+    {"fx": "reverb", "room": 0.85, "mix": 0.35},
+    {"fx": "gain", "gain_db": 6}
+  ]
+}
+```
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Available effects: `pitch`, `lowpass`, `highpass`, `bandpass`, `peak`, `lowshelf`, `highshelf`, `gain`, `gate`,
+`compressor`, `distortion`, `bitcrusher`, `ringmod`, `tremolo`, `noise`, `echo`, `chorus`, `reverb`, `vocoder`,
+`whisper`.
 
-4. Start the app with `run.bat` or `python main.py`.
-5. In Discord, OBS or your game, select **CABLE Output** as the microphone.
+## Make it yours
 
-Global hotkeys use the `keyboard` package; if they do not react inside a game running as administrator, start
-Voicemonk as administrator too.
+Everything visual lives in `assets/` and can be swapped without touching code. See
+[`assets/TASARIM_REHBERI.txt`](assets/TASARIM_REHBERI.txt) for the full list.
+
+| What | Where | Notes |
+|---|---|---|
+| Banners | `assets/banners/voices.png`, `soundboard.png`, `panel.png` | Recommended size 1840 × 380 |
+| Voice avatars | `assets/voices/<voice-key>.png` | Transparent PNG. The app paints a grey disc, or orange when the voice is selected. |
+| Soundboard tiles | `assets/tiles/default.png` or `assets/tiles/<sound name>.png` | Applies to all sounds, or to one sound by name |
+
+Prompts for generating voice avatars with an image AI are in
+[`assets/voices/PROMPTLAR.md`](assets/voices/PROMPTLAR.md).
+
+## Credits
+
+- Font: [Poppins](https://fonts.google.com/specimen/Poppins), SIL Open Font License.
+- Icons: [Font Awesome Free](https://fontawesome.com) (CC BY 4.0), via [QtAwesome](https://github.com/spyder-ide/qtawesome).
+- Virtual microphone: [VB-Audio Virtual Cable](https://vb-audio.com/Cable), installed separately.
+- Built with PyQt6, sounddevice, NumPy, SciPy, pygame-ce and keyboard.

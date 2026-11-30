@@ -4,8 +4,7 @@ import numpy as np
 import sounddevice as sd
 from scipy.signal import butter, sosfilt_zi, sosfilt
 
-from dsp.nodes import NoiseGate, SoftLimiter
-from .voices import build_voice
+from .fx import Gate, SoftClip
 
 PREFERRED_SR   = 48000
 BLOCKSIZE      = 512
@@ -33,32 +32,36 @@ class _EQ:
         return low * self.bass + mid * self.mid + high * self.treble
 
 
-class _MonitorFifo:
-    def __init__(self, max_samples: int):
-        self._buf, self._size, self._max = [], 0, max_samples
-        self._lock = threading.Lock()
+class _MonitorBuffer:
+    """Fixed-size sample ring between the main callback (writer) and the monitor (reader).
+
+    When the reader falls behind, the oldest samples are overwritten so latency stays bounded.
+    """
+
+    def __init__(self, capacity: int):
+        self.buf = np.zeros(capacity, dtype=np.float32)
+        self.cap = capacity
+        self.start = 0
+        self.count = 0
+        self.lock = threading.Lock()
 
     def push(self, x: np.ndarray):
-        with self._lock:
-            self._buf.append(x)
-            self._size += len(x)
-            while self._size > self._max and self._buf:
-                self._size -= len(self._buf.pop(0))
+        x = x[-self.cap:]
+        n = len(x)
+        with self.lock:
+            self.buf[(self.start + self.count + np.arange(n)) % self.cap] = x
+            self.count += n
+            if self.count > self.cap:
+                self.start = (self.start + self.count - self.cap) % self.cap
+                self.count = self.cap
 
     def pull(self, n: int) -> np.ndarray:
         out = np.zeros(n, dtype=np.float32)
-        pos = 0
-        with self._lock:
-            while pos < n and self._buf:
-                chunk = self._buf[0]
-                take = min(n - pos, len(chunk))
-                out[pos:pos + take] = chunk[:take]
-                pos += take
-                self._size -= take
-                if take == len(chunk):
-                    self._buf.pop(0)
-                else:
-                    self._buf[0] = chunk[take:]
+        with self.lock:
+            k = min(n, self.count)
+            out[:k] = self.buf[(self.start + np.arange(k)) % self.cap]
+            self.start = (self.start + k) % self.cap
+            self.count -= k
         return out
 
 
@@ -68,25 +71,30 @@ class AudioEngine:
         self._hostapi = self._apis[-1]
         self._lock    = threading.Lock()
 
-        self._voice         = None          # dsp.graph.Voice; None = passthrough
+        self._voice         = None          # audio.fx.Chain; None = passthrough
         self.voice_enabled  = True
         self.mic_muted      = False
         self.gate_enabled   = True
-        self._gate          = NoiseGate(PREFERRED_SR, threshold_db=-50.0)
-        self._limiter       = SoftLimiter(PREFERRED_SR, ceiling_db=-0.5)
+        self._gate          = Gate(threshold_db=-50.0)
+        self._limiter       = SoftClip(-0.5)
         self._eq            = _EQ()
         self._volume        = 0.79
         self._sb_volume     = 0.85
-        self._monitor       = _MonitorFifo(PREFERRED_SR // 5)
+        self._input_gain    = 1.0
+        self._monitor_vol   = 1.0
+        self._monitor       = _MonitorBuffer(PREFERRED_SR // 5)
 
         self._stream         = None
         self._monitor_stream = None
+        self._sound_stream   = None   # soundboard-only output while power is off
+        self._sound_device   = None
         self._out_ch         = 1
         self._sounds: dict[str, np.ndarray] = {}
 
         self.is_running    = False
         self.is_monitoring = False
         self.input_level   = 0.0
+        self.output_level  = 0.0
         self.voice_error: str | None = None
 
     # ── devices
@@ -112,11 +120,9 @@ class AudioEngine:
 
     # ── controls
 
-    def set_voice(self, spec: dict | None):
-        # build outside the lock: reverb IRs / STFT setup can take a few ms
-        voice = build_voice(spec, PREFERRED_SR) if spec and spec.get("chain") else None
+    def set_voice(self, chain):
         with self._lock:
-            self._voice = voice
+            self._voice = chain
             self.voice_error = None
 
     def set_volume(self, value: int):
@@ -125,13 +131,26 @@ class AudioEngine:
     def set_soundboard_volume(self, value: int):
         self._sb_volume = value / 100.0
 
+    def set_input_gain(self, value: int):
+        self._input_gain = value / 100.0
+
+    def set_monitor_volume(self, value: int):
+        self._monitor_vol = value / 100.0
+
+    def set_preferred_api(self, api: str):
+        self._apis = (api, *[a for a in PREFERRED_APIS if a != api])
+
+    @property
+    def hostapi(self) -> str:
+        return self._hostapi
+
     def set_eq(self, bass: int, mid: int, treble: int):
         self._eq.set(bass, mid, treble)
 
     def set_gate(self, enabled: bool, threshold_db: float | None = None):
         self.gate_enabled = enabled
         if threshold_db is not None:
-            self._gate.set(threshold_db=float(threshold_db))
+            self._gate.threshold_db = float(threshold_db)
 
     # ── soundboard
 
@@ -144,6 +163,32 @@ class AudioEngine:
             data = resample_poly(data, PREFERRED_SR // g, sr // g)
         with self._lock:
             self._sounds[sound_id] = data.astype(np.float64)
+        self._ensure_sound_stream()
+
+    def set_sound_device(self, device):
+        """Where soundboard audio goes when the voice stream is off (the virtual cable)."""
+        if device != self._sound_device:
+            self._sound_device = device
+            self._close_sound_stream()
+
+    def _ensure_sound_stream(self):
+        if self.is_running or self._sound_stream is not None or self._sound_device is None:
+            return
+        try:
+            ch = min(2, sd.query_devices(self._sound_device)["max_output_channels"])
+            self._sound_stream = sd.OutputStream(
+                device=self._sound_device, samplerate=PREFERRED_SR, blocksize=BLOCKSIZE, channels=ch,
+                dtype="float32", callback=self._sound_cb, extra_settings=self._extra(), latency="low")
+            self._sound_stream.start()
+        except Exception as exc:
+            self._sound_stream = None
+            print("soundboard çıkışı açılamadı:", exc)
+
+    def _close_sound_stream(self):
+        if self._sound_stream:
+            try: self._sound_stream.stop(); self._sound_stream.close()
+            except Exception: pass
+            self._sound_stream = None
 
     def stop_sound(self, sound_id: str):
         with self._lock:
@@ -156,6 +201,7 @@ class AudioEngine:
 
     def start(self, input_device, output_device) -> bool | str:
         self.stop()
+        self._close_sound_stream()
         extra = self._extra()
         try:
             self._out_ch = min(2, sd.query_devices(output_device)["max_output_channels"])
@@ -196,13 +242,14 @@ class AudioEngine:
         self._close_main()
         self.is_running = False
         self.input_level = 0.0
+        self.output_level = 0.0
         with self._lock:
             self._sounds.clear()
 
     # ── callbacks
 
     def _callback(self, indata, outdata, frames, t, status):
-        x = indata[:, 0].astype(np.float64)
+        x = indata[:, 0].astype(np.float64) * self._input_gain
         self.input_level = float(np.sqrt(np.mean(x * x)))
         if self.mic_muted:
             x = np.zeros_like(x)
@@ -215,25 +262,37 @@ class AudioEngine:
                 try:
                     y = self._voice.process(x)
                 except Exception as exc:
-                    # a broken voice must never kill the stream: drop it, pass mic through
+                    # a broken voice must never kill the stream: drop it, pass the mic through
                     self._voice, self.voice_error, y = None, f"{type(exc).__name__}: {exc}", x
             y = self._eq.process(y) * self._volume
-            if self._sounds:
-                keep = {}
-                for sid, s in self._sounds.items():
-                    n = min(frames, len(s))
-                    y[:n] += s[:n] * self._sb_volume
-                    if len(s) > n:
-                        keep[sid] = s[n:]
-                self._sounds = keep
+            self._mix_sounds(y, frames)
 
         y = self._limiter.process(y).astype(np.float32)
+        self.output_level = float(np.sqrt(np.mean(y * y)))
         outdata[:] = np.repeat(y[:, None], self._out_ch, axis=1)
         if self.is_monitoring:
             self._monitor.push(y)
 
+    def _mix_sounds(self, y, frames):
+        # caller holds self._lock
+        if self._sounds:
+            keep = {}
+            for sid, s in self._sounds.items():
+                n = min(frames, len(s))
+                y[:n] += s[:n] * self._sb_volume
+                if len(s) > n:
+                    keep[sid] = s[n:]
+            self._sounds = keep
+
+    def _sound_cb(self, outdata, frames, t, status):
+        y = np.zeros(frames)
+        with self._lock:
+            self._mix_sounds(y, frames)
+        y = self._limiter.process(y).astype(np.float32)
+        outdata[:] = np.repeat(y[:, None], outdata.shape[1], axis=1)
+
     def _monitor_cb(self, outdata, frames, t, status):
-        y = self._monitor.pull(frames)
+        y = self._monitor.pull(frames) * self._monitor_vol
         outdata[:] = np.repeat(y[:, None], outdata.shape[1], axis=1)
 
     def _close_main(self):

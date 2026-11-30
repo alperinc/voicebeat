@@ -1,0 +1,13 @@
+{
+  "name": "Perili Radyo",
+  "description": "Örnek özel ses: kalın + radyo + yankı",
+  "icon": "📡",
+  "color": "#7c5cff",
+  "chain": [
+    {"fx": "pitch", "semitones": -3, "formant": -2},
+    {"fx": "bandpass", "freq": 1500, "q": 0.8},
+    {"fx": "ringmod", "freq": 45, "mix": 0.4},
+    {"fx": "reverb", "room": 0.85, "mix": 0.35},
+    {"fx": "gain", "gain_db": 6}
+  ]
+}
