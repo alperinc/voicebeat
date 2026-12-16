@@ -1,5 +1,6 @@
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import (
+    QMessageBox,
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QScrollArea, QMenu,
     QMessageBox,
 )
@@ -14,12 +15,14 @@ from .widgets import AddTile, Banner, FlowGrid, HotkeyDialog, SoundTile
 
 
 class SoundboardTab(QWidget):
+    _hotkey_fired = pyqtSignal(str)   # keyboard-thread → Qt-thread
     def __init__(self, player: SoundboardPlayer, parent=None):
         super().__init__(parent)
         self.setObjectName("Page")
         self._player = player
         self._tiles: dict[str, SoundTile] = {}
         self._hotkey_handles: list = []
+        self._hotkey_fired.connect(self._player.toggle)
         self._query = ""
         self._build()
         self._player.restore()
@@ -173,10 +176,33 @@ class SoundboardTab(QWidget):
         dlg = HotkeyDialog(T("“{name}” için kısayol", name=t.name), current, self)
         if dlg.exec() and dlg.result_key is not None:
             k = None if dlg.result_key is HotkeyDialog.CLEARED else dlg.result_key
+            other = self._key_owner(k, sid) if k else None
+            if other:
+                QMessageBox.warning(self, T("Kısayol kullanımda"),
+                                    T("“{key}” zaten “{name}” için kullanılıyor.", key=k.upper(), name=other))
+                return
             self._player.set_keybind(sid, k)
             t.set_key(k)
             self._player.save()
             self._bind_hotkeys()
+
+    def _key_owner(self, key: str, exclude_sid: str) -> str | None:
+        """Name of the sound already using this key ("+" and "plus" count as the same key)."""
+        try:
+            import keyboard
+            want = keyboard.parse_hotkey(key)
+        except Exception:
+            want = key.lower()
+        for sid, info in self._player.all_sounds().items():
+            if sid == exclude_sid or not info["key"]:
+                continue
+            try:
+                same = keyboard.parse_hotkey(info["key"]) == want
+            except Exception:
+                same = info["key"].lower() == key.lower()
+            if same:
+                return info["name"]
+        return None
 
     def _bind_hotkeys(self):
         try:
@@ -193,7 +219,7 @@ class SoundboardTab(QWidget):
             if info["key"]:
                 try:
                     self._hotkey_handles.append(
-                        keyboard.add_hotkey(info["key"], self._player.toggle, args=(sid,)))
+                        keyboard.add_hotkey(info["key"], lambda s=sid: self._hotkey_fired.emit(s)))
                 except Exception as exc:
                     print(f"soundboard kısayolu {info['key']!r} kaydedilemedi: {exc}")
 

@@ -105,6 +105,8 @@ If the level meter doesn't move: Settings → Audio → Advanced → <b>MME</b>.
     "Soundboard → Karşı Taraf": "Soundboard → Others",
     "Soundboard → Ben": "Soundboard → Me",
     "Ses Dengeleyici": "Auto Level",
+    "Kısayol kullanımda": "Shortcut in use",
+    "“{key}” zaten “{name}” için kullanılıyor.": "“{key}” is already used by “{name}”.",
     "İmza": "Signature", "İmza tema": "Signature theme",
     "Yapay Zekâ Gürültü Engelleme": "AI Noise Suppression",
     "Klavye, mouse tıkı, kablo sürtünmesi, fan, nefes ve uğultuyu siler; sadece senin sesin gider. Konuşmadığında mikrofonu tamamen kapatır.":

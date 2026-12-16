@@ -459,9 +459,9 @@ class MainWindow(QMainWindow):
         from audio.paths import FROZEN, ROOT
         self.close()
         if FROZEN:
-            QProcess.startDetached(sys.executable, [])
+            QProcess.startDetached(sys.executable, ["--restart"])
         else:
-            QProcess.startDetached(sys.executable, [str(ROOT / "main.py")], str(ROOT))
+            QProcess.startDetached(sys.executable, [str(ROOT / "main.py"), "--restart"], str(ROOT))
 
     def _help(self):
         QMessageBox.information(self, T("Voice Beat — Yardım"), help_text())
