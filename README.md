@@ -18,7 +18,7 @@
 > sonucu sanal mikrofona (VB-Cable) gönderir; Discord, oyunlar ve OBS değişmiş sesini duyar. Soundboard sesleri de
 > aynı mikrofondan karşı tarafa gider. Arayüz İngilizce ve Türkçe.
 
-![Voices](docs/screenshots/voices.png)
+![Voices](docs/screenshots/voices-signature.png)
 
 ## Features
 
@@ -41,7 +41,7 @@
 - **Custom voices** from simple JSON files, no code needed (see below).
 
 ### 🔊 Soundboard
-![Soundboard](docs/screenshots/soundboard.png)
+![Soundboard](docs/screenshots/soundboard-signature.png)
 
 - Add any **MP3, WAV, OGG or FLAC** from your computer, several at once.
 - Clips play in your headphones **and go to the virtual mic**, so the other side hears them exactly like your voice.
@@ -60,7 +60,7 @@
 - Switch with the theme button in the top bar or in Settings → General.
 
 ### ⌨️ Global shortcuts
-![Shortcuts](docs/screenshots/settings-shortcuts.png)
+![Shortcuts](docs/screenshots/settings-shortcuts-signature.png)
 
 - **11 system shortcuts** work everywhere, even in-game:
   - Power, voice changer on / off / toggle
@@ -73,7 +73,7 @@
 ### ⚙️ Settings
 | Audio | General |
 |---|---|
-| ![Audio settings](docs/screenshots/settings-audio.png) | ![General settings](docs/screenshots/settings-general.png) |
+| ![Audio settings](docs/screenshots/settings-audio-signature.png) | ![General settings](docs/screenshots/settings-general-signature.png) |
 
 **Audio tab**
 - Live input and output level meters.
