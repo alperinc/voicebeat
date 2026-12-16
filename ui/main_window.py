@@ -21,7 +21,7 @@ from .side_panel import SidePanel
 from .soundboard_tab import SoundboardTab
 from .style import app_style, repolish
 from .voice_tab import VoiceTab
-from .widgets import LevelDots
+from .widgets import LevelDots, paint_frame_pattern
 
 PAGES = (("fa6s.microphone-lines", "Sesler"), ("fa6s.table-cells-large", "Soundboard"), ("fa6s.gear", "Ayarlar"))
 
@@ -54,7 +54,7 @@ class _Rail(QFrame):
         self._group = QButtonGroup(self)
         for i, (ic, tip) in enumerate(PAGES):
             b = QPushButton(); b.setObjectName("RailBtn")
-            b.setIcon(icon(ic, tc("icon"), on="#ffffff"))
+            b.setIcon(icon(ic, tc("rail_icon"), on="#ffffff"))
             b.setIconSize(QSize(20, 20))
             b.setFixedSize(44, 44)
             b.setCheckable(True)
@@ -71,6 +71,11 @@ class _Rail(QFrame):
 
     def select(self, idx: int):
         self._group.button(idx).setChecked(True)
+
+    def paintEvent(self, e):
+        super().paintEvent(e)               # stylesheet gradient
+        p = QPainter(self)
+        paint_frame_pattern(self, p)
 
 
 # ── top bar ──────────────────────────────────────────────────────────────────
@@ -105,9 +110,10 @@ class _TopBar(QFrame):
         lay.addWidget(wm)
         lay.addSpacing(12)
         theme_btn = QPushButton(); theme_btn.setObjectName("TopIconBtn")
-        theme_btn.setIcon(icon("fa6s.moon" if theme.is_light() else "fa6s.sun", tc("icon")))
+        nxt = theme.next_theme(theme.name())
+        theme_btn.setIcon(icon({"signature": "fa6s.star", "light": "fa6s.sun", "dark": "fa6s.moon"}[nxt], tc("icon")))
         theme_btn.setIconSize(QSize(17, 17)); theme_btn.setFixedSize(36, 36)
-        theme_btn.setToolTip(T("Koyu tema") if theme.is_light() else T("Açık tema"))
+        theme_btn.setToolTip({"signature": T("İmza tema"), "light": T("Açık tema"), "dark": T("Koyu tema")}[nxt])
         theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         theme_btn.clicked.connect(self.theme_clicked.emit)
         lay.addWidget(theme_btn)
@@ -225,7 +231,7 @@ class _Footer(QFrame):
         status = QVBoxLayout(); status.setSpacing(3)
         self.status = QLabel(T("Kapalı")); self.status.setObjectName("StatusTitle")
         self.status_sub = QLabel(T("Başlatmak için güç tuşuna bas")); self.status_sub.setObjectName("StatusSub")
-        self.meter = LevelDots(); self.meter.setFixedWidth(150)
+        self.meter = LevelDots(off_key="footer_dot_off"); self.meter.setFixedWidth(150)
         self.meter.setToolTip(T("Karşı tarafa giden ses seviyesi (mikrofon + soundboard + masaüstü)"))
         status.addStretch(); status.addWidget(self.status); status.addWidget(self.status_sub)
         status.addWidget(self.meter); status.addStretch()
@@ -239,12 +245,12 @@ class _Footer(QFrame):
             combo.setFixedWidth(230)
             col = QVBoxLayout(); col.setSpacing(5)
             cap = QHBoxLayout(); cap.setSpacing(5)
-            ci = QLabel(); ci.setPixmap(icon(ic, "#6b6b74").pixmap(10, 10))
+            ci = QLabel(); ci.setPixmap(icon(ic, tc("footer_hint")).pixmap(10, 10))
             cap.addWidget(ci); cap.addWidget(self._caption(T(caption))); cap.addStretch()
             col.addStretch(); col.addLayout(cap); col.addWidget(combo); col.addStretch()
             lay.addLayout(col)
         refresh = QPushButton(); refresh.setObjectName("FooterIconBtn")
-        refresh.setIcon(icon("fa6s.rotate", tc("icon_strong"))); refresh.setIconSize(QSize(15, 15))
+        refresh.setIcon(icon("fa6s.rotate", tc("footer_icon"))); refresh.setIconSize(QSize(15, 15))
         refresh.setFixedSize(36, 36)
         refresh.setToolTip(T("Cihazları yenile"))
         refresh.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -266,6 +272,7 @@ class _Footer(QFrame):
         # plain black, same as the app background
         p = QPainter(self)
         p.fillRect(self.rect(), qc("footer_bg"))
+        paint_frame_pattern(self, p)
         p.fillRect(0, 0, self.width(), 1, qc("footer_line"))
 
     def refresh(self, use_saved: bool):
@@ -442,7 +449,7 @@ class MainWindow(QMainWindow):
             page.filter_text(text)
 
     def _toggle_theme(self):
-        self._settings_tab.set_theme_choice("dark" if theme.is_light() else "light")
+        self._settings_tab.set_theme_choice(theme.next_theme(theme.name()))
         self.restart()
 
     def restart(self):

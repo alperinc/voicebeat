@@ -6,8 +6,15 @@ ACCENT = theme.ACCENT
 def app_style(font: str = "Poppins") -> str:
     p = theme.P
     light = theme.is_light()
-    rail_bg = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff0e4, stop:0.18 {p['rail']}, stop:1 {p['rail']})"
-               if light else p["rail"])
+    # light: lighter navy at the top, ending exactly on the footer colour so the rail and the
+    # footer read as one continuous L-shaped frame (no corner where they meet)
+    if "rail_top" in p:      # signature: navy rail fading into the navy footer
+        rail_bg = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {p['rail_top']}, "
+                   f"stop:0.55 {p['rail_mid']}, stop:1 {p['rail']})")
+    elif light:              # light: warm peach glow at the top
+        rail_bg = f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff0e4, stop:0.18 {p['rail']}, stop:1 {p['rail']})"
+    else:
+        rail_bg = p["rail"]
     card_border = f"border: 1px solid {p['border']};" if light else "border: none;"
     return f"""
 * {{ font-family: '{font}', 'Segoe UI'; color: {p['text2']}; }}
@@ -24,11 +31,11 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 QScrollBar:horizontal {{ height: 0; }}
 
 /* ── icon rail ── */
-#Rail {{ background: {rail_bg}; border-right: 1px solid {p['rail_border']}; }}
+#Rail {{ background: {rail_bg}; border-right: {"none" if "rail_top" in p else "1px solid " + p['rail_border']}; }}
 #RailBtn {{ background: transparent; border: none; border-radius: 12px; }}
 #RailBtn:hover {{ background: {p['rail_hover']}; }}
 #RailBtn:checked {{ background: {ACCENT}; }}
-#RailVersion {{ color: {p['hint']}; font-size: 9px; font-weight: 600; }}
+#RailVersion {{ color: {p['rail_hint']}; font-size: 9px; font-weight: 600; }}
 
 /* ── top bar ── */
 #TopBar {{ background: {p['bg']}; {"border-bottom: 1px solid " + p['border'] + ";" if light else ""} }}
@@ -52,7 +59,7 @@ QScrollBar:horizontal {{ height: 0; }}
 
 #PrimaryBtn {{ background: {p['primary_bg']}; border: 1px solid {p['primary_border']}; border-radius: 9px; padding: 9px 18px; font-size: 12px; font-weight: 700; color: {p['primary_text']}; }}
 #PrimaryBtn:hover {{ background: {p['primary_hover']}; }}
-#PrimaryBtn:pressed {{ background: {"#ffd9bf" if light else "#e65f00"}; }}
+#PrimaryBtn:pressed {{ background: {p['primary_pressed']}; }}
 #DarkBtn {{ background: {p['dark_btn_bg']}; border: 1px solid {p['dark_btn_border']}; border-radius: 9px; padding: 9px 16px; font-size: 12px; font-weight: 700; color: {p['dark_btn_text']}; }}
 #DarkBtn:hover {{ background: {p['dark_btn_hover']}; }}
 #GhostBtn {{ background: {p['surface2']}; border: 1px solid {p['border']}; border-radius: 9px; padding: 8px 16px; font-size: 12px; font-weight: 600; color: {p['text3']}; }}
@@ -78,14 +85,14 @@ QScrollBar:horizontal {{ height: 0; }}
 
 /* ── footer ── */
 #Footer {{ background: transparent; }}
-#Footer QComboBox {{ background: {p['input']}; border: 1px solid {p['input_border']}; }}
+#Footer QComboBox {{ background: {p['footer_input']}; border: 1px solid {p['footer_input_border']}; color: {p['footer_input_text']}; }}
 #Footer QComboBox:hover {{ border-color: rgba(255,106,0,120); }}
-#FooterCaption {{ color: {p['hint']}; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }}
-#StatusTitle {{ color: {p['muted']}; font-size: 13px; font-weight: 800; }}
-#StatusTitle[on="true"] {{ color: {"#e45a00" if light else "#ff8a3d"}; }}
-#StatusSub {{ color: {p['hint']}; font-size: 10px; }}
-#FooterIconBtn {{ background: {p['input']}; border: 1px solid {p['input_border']}; border-radius: 9px; }}
-#FooterIconBtn:hover {{ background: {p['surface2']}; border-color: {ACCENT}; }}
+#FooterCaption {{ color: {p['footer_hint']}; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }}
+#StatusTitle {{ color: {p['footer_text']}; font-size: 13px; font-weight: 800; }}
+#StatusTitle[on="true"] {{ color: {p['footer_on']}; }}
+#StatusSub {{ color: {p['footer_muted']}; font-size: 10px; }}
+#FooterIconBtn {{ background: {p['footer_input']}; border: 1px solid {p['footer_input_border']}; border-radius: 9px; }}
+#FooterIconBtn:hover {{ background: {p['footer_input_border']}; border-color: {ACCENT}; }}
 
 QComboBox {{ background: {p['surface2'] if not light else p['input']}; border: 1px solid {p['border'] if not light else p['input_border']}; border-radius: 9px; padding: 7px 30px 7px 12px; font-size: 11px; color: {p['text2']}; }}
 QComboBox:hover {{ border-color: {p['border2']}; }}
@@ -112,7 +119,7 @@ QComboBox QAbstractItemView {{ background: {p['tooltip']}; border: 1px solid {p[
 /* ── dialogs ── */
 QDialog#Dialog, QMessageBox, QMenu, QInputDialog {{ background: {p['tooltip'] if light else '#141417'}; }}
 #DialogTitle {{ color: {p['text']}; font-size: 14px; font-weight: 700; }}
-#CaptureBox {{ background: {p['surface'] if light else '#0e0e11'}; border: 1.5px dashed {ACCENT}; border-radius: 10px; color: {"#e45a00" if light else "#ff8a3d"}; font-size: 13px; font-weight: 700; }}
+#CaptureBox {{ background: {p['surface'] if light else p['input']}; border: 1.5px dashed {ACCENT}; border-radius: 10px; color: {"#e45a00" if light else "#ff8a3d"}; font-size: 13px; font-weight: 700; }}
 QMenu {{ border: 1px solid {p['border2']}; border-radius: 8px; padding: 4px; }}
 QMenu::item {{ padding: 7px 18px 7px 12px; border-radius: 6px; font-size: 12px; }}
 QMenu::item:selected {{ background: rgba(255,106,0,{"35" if light else "55"}); }}

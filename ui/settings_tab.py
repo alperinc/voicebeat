@@ -365,6 +365,7 @@ class SettingsTab(QWidget):
         tt_.addWidget(_label(T("Değiştirince uygulama yeniden başlar."), "Muted"))
         tr.addLayout(tt_, 1)
         self.theme_combo = QComboBox(); self.theme_combo.setFixedWidth(160)
+        self.theme_combo.addItem(T("İmza"), "signature")
         self.theme_combo.addItem(T("Açık"), "light")
         self.theme_combo.addItem(T("Koyu"), "dark")
         self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(st.theme)))

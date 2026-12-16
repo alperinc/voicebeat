@@ -54,8 +54,10 @@
 - Send **whatever your PC plays** (a movie, a game soundtrack, YouTube) to the other side together with your voice
   and the soundboard, with its own volume slider. Uses WASAPI loopback, no extra cables.
 
-### 🎨 Light and dark theme
-- Clean light theme by default; switch to dark with the moon button or in Settings → General.
+### 🎨 Three themes
+- **Signature** (default): navy frame with a sound-wave pattern, dark artwork banners and orange accents.
+- **Light**: warm cream and peach. **Dark**: deep black.
+- Switch with the theme button in the top bar or in Settings → General.
 
 ### ⌨️ Global shortcuts
 ![Shortcuts](docs/screenshots/settings-shortcuts.png)
@@ -85,7 +87,7 @@
 - Launch at startup and start minimized.
 - Start audio automatically.
 - Language: English / Türkçe.
-- Theme: light / dark.
+- Theme: Signature / Light / Dark.
 
 ## Quick start
 
@@ -163,7 +165,7 @@ Everything visual lives in `assets/` and can be swapped without touching code. S
 
 | What | Where | Notes |
 |---|---|---|
-| Banners | `assets/banners/voices.png`, `soundboard.png`, `panel.png` | Recommended size 1840 × 380 |
+| Banners | `assets/yeni assets/voices-walkman.png`, `soundboard-kulaklık.png`, `kücük banner.png` | Transparent PNG artwork; the voices disc animates |
 | Voice avatars | `assets/voices/<voice-key>.png` | Transparent PNG. The app paints a grey disc, or orange when the voice is selected. |
 | Soundboard tiles | `assets/tiles/default.png` or `assets/tiles/<sound name>.png` | Applies to all sounds, or to one sound by name |
 

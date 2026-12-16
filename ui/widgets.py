@@ -3,7 +3,7 @@ import hashlib
 import math
 import threading
 
-from PyQt6.QtCore import Qt, QRectF, QPointF, QSize, pyqtSignal
+from PyQt6.QtCore import Qt, QPoint, QRectF, QPointF, QSize, pyqtSignal
 from PyQt6.QtGui import (
     QColor, QPainter, QPainterPath, QPen, QBrush, QLinearGradient, QRadialGradient, QFont, QPixmap,
 )
@@ -146,8 +146,9 @@ class ToggleSwitch(QAbstractButton):
 class LevelDots(QWidget):
     """Dotted level meter (0..1)."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, off_key: str = "dot_off"):
         super().__init__(parent)
+        self._off_key = off_key
         self._level = 0.0
         self.setFixedHeight(12)
 
@@ -167,7 +168,7 @@ class LevelDots(QWidget):
             if i < lit:
                 c = QColor(ACCENT) if i < n * 0.75 else QColor("#ff3b30")
             else:
-                c = qc("dot_off")
+                c = qc(self._off_key)
             p.setBrush(c)
             p.drawEllipse(QPointF(i * step + 3, self.height() / 2), 2.2, 2.2)
 
@@ -180,6 +181,8 @@ class Banner(QFrame):
     def __init__(self, name: str, height: int, colors=("#2a1205", "#0f0f12"),
                  art: QPixmap | None = None, radius: int = 16, parent=None, themed: bool = True):
         super().__init__(parent)
+        from .banner_art import BannerArt
+        self._product = BannerArt(self, name)
         from .icons import banner
         # light theme looks for <name>_light.png first and otherwise paints its own light placeholder
         self._image = banner(f"{name}_light") if (themed and theme.is_light()) else banner(name)
@@ -188,6 +191,14 @@ class Banner(QFrame):
         self._radius = radius
         self.setFixedHeight(height)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._product.activate(True)
+
+    def hideEvent(self, event):
+        self._product.activate(False)
+        super().hideEvent(event)
+
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -195,6 +206,9 @@ class Banner(QFrame):
         r = QRectF(self.rect())
         path = QPainterPath(); path.addRoundedRect(r, self._radius, self._radius)
         p.setClipPath(path)
+        if not self._product.image.isNull():
+            self._product.paint(p, r)
+            return
         if self._image is not None:
             pm = self._image.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                                     Qt.TransformationMode.SmoothTransformation)
@@ -608,3 +622,117 @@ class ShortcutButton(QPushButton):
         self.setText(self.combo.upper() if self.combo else T("Kısayol ekle"))
         self.setProperty("bound", bool(self.combo))
         self.style().unpolish(self); self.style().polish(self)
+
+
+# ─────────────────────────────── navy frame pattern (rail + footer, light theme)
+
+_frame_cache: dict = {}
+FRAME_PATTERN = "waves"   # waves | dots | eq | contour | pinstripe | halftone
+
+
+def _pat_waves(p, w, h):
+    """Fine diagonal sound-wave lines rising from the bottom-left corner."""
+    p.translate(0, h)
+    p.rotate(-28)
+    span = int(math.hypot(w, h)) + 200
+    white, orange = QColor(255, 255, 255, 30), QColor(255, 106, 0, 70)
+    for k, y in enumerate(range(-span, span, 15)):
+        path = QPainterPath()
+        for i, x in enumerate(range(-200, span, 8)):
+            yy = y + 5.5 * math.sin(x / 55 + k * 0.45) + 2.5 * math.sin(x / 23 - k * 0.3)
+            path.moveTo(x, yy) if i == 0 else path.lineTo(x, yy)
+        p.setPen(QPen(orange if k % 6 == 0 else white, 1.2))
+        p.drawPath(path)
+
+
+def _pat_dots(p, w, h):
+    """Even dot grid, like a speaker grille."""
+    p.setPen(Qt.PenStyle.NoPen)
+    for yi, y in enumerate(range(6, h, 12)):
+        for x in range(6 + (6 if yi % 2 else 0), w, 12):
+            p.setBrush(QColor(255, 255, 255, 34))
+            p.drawEllipse(QPointF(x, y), 1.3, 1.3)
+
+
+def _pat_eq(p, w, h):
+    """Equalizer bars growing out of the frame edges (bottom of the window and left edge)."""
+    p.setPen(Qt.PenStyle.NoPen)
+    for i, x in enumerate(range(4, w, 9)):
+        bh = 10 + 22 * abs(math.sin(i * 0.37) * math.sin(i * 0.11 + 1))
+        p.setBrush(QColor(255, 106, 0, 60) if i % 7 == 0 else QColor(255, 255, 255, 26))
+        p.drawRoundedRect(QRectF(x, h - bh, 5, bh), 2, 2)
+    for i, y in enumerate(range(4, h, 9)):
+        bw = 8 + 18 * abs(math.sin(i * 0.29) * math.sin(i * 0.13 + 2))
+        p.setBrush(QColor(255, 106, 0, 60) if i % 7 == 0 else QColor(255, 255, 255, 26))
+        p.drawRoundedRect(QRectF(0, y, bw, 5), 2, 2)
+
+
+def _pat_contour(p, w, h):
+    """Sound ripples: rings spreading out from the bottom-left corner."""
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    c = QPointF(0, h)
+    for k, r in enumerate(range(24, int(math.hypot(w, h)), 16)):
+        wob = QPainterPath()
+        for i in range(0, 91):
+            t = math.radians(i)
+            rr = r + 3 * math.sin(i / 6 + k)
+            pt = QPointF(c.x() + rr * math.cos(t), c.y() - rr * math.sin(t))
+            wob.moveTo(pt) if i == 0 else wob.lineTo(pt)
+        p.setPen(QPen(QColor(255, 106, 0, 70) if k % 5 == 0 else QColor(255, 255, 255, 30), 1.2))
+        p.drawPath(wob)
+
+
+def _pat_pinstripe(p, w, h):
+    """Straight diagonal pinstripes."""
+    span = w + h
+    for k, x in enumerate(range(-h, span, 10)):
+        p.setPen(QPen(QColor(255, 106, 0, 60) if k % 8 == 0 else QColor(255, 255, 255, 22), 1))
+        p.drawLine(QPointF(x, h), QPointF(x + h, 0))
+
+
+def _pat_halftone(p, w, h):
+    """Halftone dots, largest in the bottom-left corner and fading away from it."""
+    p.setPen(Qt.PenStyle.NoPen)
+    far = math.hypot(w, h) * 0.55
+    for y in range(5, h, 10):
+        for x in range(5, w, 10):
+            d = math.hypot(x, h - y)
+            r = 2.6 * max(0.0, 1 - d / far)
+            if r > 0.25:
+                p.setBrush(QColor(255, 255, 255, 40))
+                p.drawEllipse(QPointF(x, y), r, r)
+
+
+_PATTERNS = {"waves": _pat_waves, "dots": _pat_dots, "eq": _pat_eq, "contour": _pat_contour,
+             "pinstripe": _pat_pinstripe, "halftone": _pat_halftone}
+
+
+def _frame_pattern(w: int, h: int, dpr: float) -> QPixmap:
+    """Window-sized pattern layer, drawn in window coordinates so it runs unbroken from the
+    rail into the footer."""
+    key = (w, h, round(dpr, 2), FRAME_PATTERN)
+    pm = _frame_cache.get(key)
+    if pm is not None:
+        return pm
+    _frame_cache.clear()
+    pm = QPixmap(max(1, round(w * dpr)), max(1, round(h * dpr)))
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    _PATTERNS.get(FRAME_PATTERN, _pat_waves)(p, w, h)
+    p.end()
+    _frame_cache[key] = pm
+    return pm
+
+
+def paint_frame_pattern(widget: QWidget, p: QPainter):
+    if not theme.is_signature():
+        return
+    win = widget.window()
+    off = widget.mapTo(win, QPoint(0, 0))
+    pm = _frame_pattern(win.width(), win.height(), widget.devicePixelRatioF())
+    p.save()
+    p.setClipRect(widget.rect())
+    p.drawPixmap(-off.x(), -off.y(), pm)
+    p.restore()

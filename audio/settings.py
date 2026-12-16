@@ -44,7 +44,7 @@ class Settings:
     desktop_volume: int = 60
     desktop_device: str = ""   # "" = Windows default output
     language: str = "en"
-    theme: str = "light"
+    theme: str = "signature"
     hostapi: str = "Windows WASAPI"  # "MME" if a device stays silent under WASAPI
     start_minimized: bool = False
     auto_start: bool = False

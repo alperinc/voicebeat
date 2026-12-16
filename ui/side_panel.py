@@ -29,15 +29,15 @@ class SidePanel(QFrame):
 
         # header: banner + overlapping avatar
         head = QWidget()
-        head.setFixedHeight(196)
-        self._banner = Banner("panel", 132, theme.c("banner_panel"), brand("vb_glow.png"), radius=16, parent=head)
-        self._banner.setGeometry(0, 0, 300, 132)
-        self._badge = AvatarBadge(78, head)
-        self._badge.move(14, 88)
+        head.setFixedHeight(176)
+        self._banner = Banner("panel", 176, theme.c("banner_panel"), brand("vb_glow.png"), radius=16, parent=head)
+        self._banner.setGeometry(0, 0, 300, 176)
+        self._badge = AvatarBadge(58, head)
+        self._badge.move(16, 104)
         self._name = QLabel(head); self._name.setObjectName("PanelName")
-        self._name.setGeometry(108, 138, 180, 26)
+        self._name.setGeometry(90, 112, 196, 26)
         self._by = QLabel("Voice Beat", head); self._by.setObjectName("PanelBy")
-        self._by.setGeometry(108, 162, 180, 20)
+        self._by.setGeometry(90, 136, 196, 20)
         lay.addWidget(head)
 
         body = QVBoxLayout()
