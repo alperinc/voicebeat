@@ -48,6 +48,9 @@ class SoundboardPlayer:
         fname = name or os.path.splitext(os.path.basename(path))[0]
         try:
             snd = pygame.mixer.Sound(path)
+            # pygame only tracks play time (tile state); the audio itself goes through the engine
+            # (cable at "Soundboard → Others", headphones at "Soundboard → Me")
+            snd.set_volume(0.0)
         except Exception as exc:
             return False, str(exc)
         self._sounds[sid] = {

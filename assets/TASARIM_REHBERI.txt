@@ -12,6 +12,9 @@ banners/  (yazılar ve butonlar programdan gelir, görsel sadece arka plan)
   panel.png       Sağ panelin üstündeki görsel      600 x 264   (ekranda 300 x 132)
   Not: banner genişliği pencere boyutuna göre değişir; sol tarafa yazı geldiği için
   sol yarıyı sade bırak.
+  Light tema: voices_light.png ve panel_light.png ayrı aranır (yoksa program açık renkli
+  kendi tasarımını çizer, koyu görseli kullanmaz). Light bannerda yazılar koyu renk olur.
+  soundboard.png iki temada da aynıdır (yazılar beyaz kalır).
 
 voices/   Ses avatarları — ŞEFFAF arka planlı PNG, 1024 x 1024 (veya 512 x 512)
   Dairenin rengini program çizer: normalde koyu gri, seçili olunca turuncu.

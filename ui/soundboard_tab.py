@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
 from audio.soundboard import SoundboardPlayer
 from .i18n import T
 from .icons import icon
+from .theme import c as tc
 from .voice_tab import PILL_SPACE
 from .widgets import AddTile, Banner, FlowGrid, HotkeyDialog, SoundTile
 
@@ -43,7 +44,7 @@ class SoundboardTab(QWidget):
         lay.setContentsMargins(20, 4, 20, PILL_SPACE)
         lay.setSpacing(0)
 
-        hero = Banner("soundboard", 190, ("#ff2d55", "#b4126b", "#3b0a63", "#120a24"))
+        hero = Banner("soundboard", 190, ("#ff2d55", "#b4126b", "#3b0a63", "#120a24"), themed=False)
         hl = QVBoxLayout(hero)
         hl.setContentsMargins(34, 26, 34, 26)
         k = QLabel("SOUNDBOARD"); k.setObjectName("BannerKicker")
@@ -52,15 +53,17 @@ class SoundboardTab(QWidget):
         hl.addStretch()
         bottom = QHBoxLayout(); bottom.setSpacing(8)
         title = QLabel(T("Ses Panom")); title.setObjectName("BannerTitle")
+        title.setStyleSheet("color: #ffffff;")
         self._sub = QLabel(); self._sub.setObjectName("BannerSub")
+        self._sub.setStyleSheet("color: rgba(255,255,255,200);")
         tcol = QVBoxLayout(); tcol.setSpacing(0)
         tcol.addWidget(title); tcol.addWidget(self._sub)
         up = QPushButton("  " + T("Ses Yükle")); up.setObjectName("DarkBtn")
-        up.setIcon(icon("fa6s.upload", "#ffffff"))
+        up.setIcon(icon("fa6s.upload", tc("dark_btn_text")))
         up.setCursor(Qt.CursorShape.PointingHandCursor)
         up.clicked.connect(self.add_sounds)
         stop = QPushButton("  " + T("Tümünü Durdur")); stop.setObjectName("DarkBtn")
-        stop.setIcon(icon("fa6s.stop", "#ffffff"))
+        stop.setIcon(icon("fa6s.stop", tc("dark_btn_text")))
         stop.setCursor(Qt.CursorShape.PointingHandCursor)
         stop.clicked.connect(lambda: self._player.stop())
         bottom.addLayout(tcol); bottom.addStretch()
@@ -75,7 +78,7 @@ class SoundboardTab(QWidget):
         self._add.clicked.connect(self.add_sounds)
         lay.addWidget(self._grid)
         hint = QLabel(T("Sol tık: çal / durdur  ·  Sağ tık: kısayol, yeniden adlandır, kaldır  ·  "
-                        "Sesler hem kulaklığına hem sanal kabloya gider."))
+                        "Sesler sanal kabloya ve kulaklığına ayrı ses seviyeleriyle gider (sağ panel)."))
         hint.setObjectName("Hint"); hint.setWordWrap(True)
         lay.addSpacing(14)
         lay.addWidget(hint)
@@ -129,9 +132,9 @@ class SoundboardTab(QWidget):
 
     def _menu(self, sid: str, pos):
         m = QMenu(self)
-        m.addAction(icon("fa6s.play", "#e4e4e7"), T("Çal / Durdur"), lambda: self._player.toggle(sid))
-        m.addAction(icon("fa6s.keyboard", "#e4e4e7"), T("Kısayol ata"), lambda: self._set_keybind(sid))
-        m.addAction(icon("fa6s.pen", "#e4e4e7"), T("Yeniden adlandır"), lambda: self._rename(sid))
+        m.addAction(icon("fa6s.play", tc("text2")), T("Çal / Durdur"), lambda: self._player.toggle(sid))
+        m.addAction(icon("fa6s.keyboard", tc("text2")), T("Kısayol ata"), lambda: self._set_keybind(sid))
+        m.addAction(icon("fa6s.pen", tc("text2")), T("Yeniden adlandır"), lambda: self._rename(sid))
         m.addSeparator()
         m.addAction(icon("fa6s.trash", "#ef4444"), T("Kaldır"), lambda: self._remove(sid))
         m.exec(pos)

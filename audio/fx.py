@@ -225,19 +225,35 @@ class _Follower:
 class Gate(Effect):
     """Closes on silence so keyboard/fan noise doesn't leak; holds open briefly between words."""
 
-    def __init__(self, threshold_db=-50.0, attack_ms=1.5, release_ms=140.0, hold_ms=80.0, floor_db=-70.0):
+    # Speech-friendly: the level is smoothed over ~15 ms (a 0.7 ms slice dips between syllables),
+    # it closes only 6 dB *below* the opening threshold (hysteresis), holds open 300 ms after the
+    # last word and then only ducks by 30 dB instead of muting, so word endings never get chopped.
+
+    def __init__(self, threshold_db=-50.0, attack_ms=2.0, release_ms=200.0, hold_ms=300.0,
+                 floor_db=-30.0, hysteresis_db=6.0, detect_ms=15.0):
         self.threshold_db = threshold_db
         self.floor = db(floor_db)
+        self.hyst = hysteresis_db
         self.hold_len = SR * hold_ms / 1000
         self.hold = 0.0
+        self.open = False
+        self.env = 0.0
+        self.k = math.exp(-_Follower.STEP / (SR * detect_ms / 1000))
         self.f = _Follower(attack_ms, release_ms)
 
     def _target(self, lvl):
-        if lvl > self.threshold_db:
+        p = 10 ** (lvl / 10)
+        self.env = p if p > self.env else self.env * self.k + p * (1 - self.k)  # instant rise, smooth fall
+        env_db = 10 * math.log10(self.env + 1e-12)
+        if env_db > self.threshold_db or (self.open and env_db > self.threshold_db - self.hyst):
+            self.open = True
             self.hold = self.hold_len
             return 1.0
         self.hold -= _Follower.STEP
-        return 1.0 if self.hold > 0 else self.floor
+        if self.hold > 0:
+            return 1.0
+        self.open = False
+        return self.floor
 
     def process(self, x):
         return x * self.f.curve(x, self._target)
@@ -254,6 +270,14 @@ class Compressor(Effect):
             over = lvl - self.thr
             return db(-over * (1 - 1 / self.ratio)) if over > 0 else 1.0
         return x * self.f.curve(x, target) * self.makeup
+
+
+class AutoLevel(Compressor):
+    """Broadcast-style voice leveler: quiet speech is lifted, loud speech held back,
+    so the voice reaches the other side at a steady, present level."""
+
+    def __init__(self):
+        super().__init__(threshold_db=-30.0, ratio=3.0, attack_ms=6.0, release_ms=180.0, makeup_db=9.0)
 
 
 # ─────────────────────────────────────────── colour

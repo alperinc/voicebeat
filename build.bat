@@ -12,7 +12,8 @@ if exist "%OUT%\soundboard_data.json"    copy /Y "%OUT%\soundboard_data.json" "%
 if exist "%OUT%\assets"                  xcopy /E /I /Y "%OUT%\assets" "%BAK%\assets" >nul
 
 "%PYTHON%" -m PyInstaller --noconfirm --windowed --name "Voice Beat" --icon "%~dp0assets\brand\app_icon.ico" ^
-  --collect-data qtawesome --hidden-import comtypes --exclude-module tkinter ^
+  --collect-data qtawesome --collect-data soundcard --hidden-import comtypes --exclude-module tkinter ^
+  --add-binary "%~dp0audio\native\rnnoise.dll;audio\native" ^
   --distpath dist --workpath build --specpath build main.py
 if errorlevel 1 ( pause & exit /b 1 )
 

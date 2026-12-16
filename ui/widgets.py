@@ -13,7 +13,9 @@ from PyQt6.QtWidgets import (
 )
 
 from .i18n import T
-from .icons import ACCENT, ACCENT_LIGHT, MUTED, TEXT, asset_image, icon, pixmap
+from . import theme
+from .icons import ACCENT, ACCENT_LIGHT, asset_image, icon, pixmap
+from .theme import c as tc, ink, qc
 
 
 def _font(size: float, weight=QFont.Weight.Normal) -> QFont:
@@ -38,7 +40,7 @@ class BarSlider(QWidget):
         super().__init__(parent)
         self._label, self._lo, self._hi, self._suffix = label, lo, hi, suffix
         self._value = max(lo, min(hi, int(value)))
-        self._icon = pixmap(icon_name, 15, TEXT) if icon_name else None
+        self._icon = pixmap(icon_name, 15, tc("text")) if icon_name else None
         self.setFixedHeight(42)
         self.setMinimumWidth(180)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -88,14 +90,15 @@ class BarSlider(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         t = self._track()
         path = QPainterPath(); path.addRoundedRect(t, 7, 7)
-        p.fillPath(path, QColor("#1b1b20"))
+        p.fillPath(path, qc("track"))
         frac = (self._value - self._lo) / max(1, self._hi - self._lo)
         if frac > 0:
             fill = QRectF(t.x(), t.y(), t.width() * frac, t.height())
             p.save(); p.setClipPath(path)
             g = QLinearGradient(fill.topLeft(), fill.topRight())
-            g.setColorAt(0, QColor(255, 106, 0, 40))
-            g.setColorAt(1, QColor(255, 106, 0, 95))
+            lo, hi = (30, 75) if theme.is_light() else (40, 95)
+            g.setColorAt(0, QColor(255, 106, 0, lo))
+            g.setColorAt(1, QColor(255, 106, 0, hi))
             p.fillRect(fill, g)
             p.fillRect(QRectF(fill.right() - 3, 0, 3, t.height()), QColor(ACCENT))
             p.restore()
@@ -105,14 +108,14 @@ class BarSlider(QWidget):
         if self._icon and not self._icon.isNull():
             p.drawPixmap(x, int((t.height() - 15) / 2), self._icon)
             x += 24
-        p.setPen(QColor(TEXT)); p.setFont(_font(9.5, QFont.Weight.DemiBold))
+        p.setPen(qc("text")); p.setFont(_font(9.5, QFont.Weight.DemiBold))
         p.drawText(QRectF(x, 0, t.width() - x, t.height()),
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self._label)
         box = QRectF(self.width() - 50, 0, 50, self.height())
         bp = QPainterPath(); bp.addRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
-        p.fillPath(bp, QColor("#121216"))
-        p.setPen(QPen(QColor("#2a2a31"), 1)); p.drawPath(bp)
-        p.setPen(QColor(TEXT)); p.setFont(_font(9.5, QFont.Weight.Bold))
+        p.fillPath(bp, qc("valbox"))
+        p.setPen(QPen(qc("valbox_border"), 1)); p.drawPath(bp)
+        p.setPen(qc("text")); p.setFont(_font(9.5, QFont.Weight.Bold))
         p.drawText(box, Qt.AlignmentFlag.AlignCenter, f"{self._value}{self._suffix}")
 
 
@@ -132,11 +135,11 @@ class ToggleSwitch(QAbstractButton):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(0, 0, self.width(), self.height())
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(ACCENT) if self.isChecked() else QColor("#2e2e35"))
+        p.setBrush(QColor(ACCENT) if self.isChecked() else qc("switch_off"))
         p.drawRoundedRect(r, 12, 12)
         d = self.height() - 6
         x = self.width() - d - 3 if self.isChecked() else 3
-        p.setBrush(QColor("#ffffff") if self.isChecked() else QColor("#9a9aa3"))
+        p.setBrush(QColor("#ffffff") if self.isChecked() else qc("knob_off"))
         p.drawEllipse(QRectF(x, 3, d, d))
 
 
@@ -164,7 +167,7 @@ class LevelDots(QWidget):
             if i < lit:
                 c = QColor(ACCENT) if i < n * 0.75 else QColor("#ff3b30")
             else:
-                c = QColor("#2a2a31")
+                c = qc("dot_off")
             p.setBrush(c)
             p.drawEllipse(QPointF(i * step + 3, self.height() / 2), 2.2, 2.2)
 
@@ -175,10 +178,11 @@ class Banner(QFrame):
     """Rounded hero banner. Uses assets/banners/<name>.png if present, else a painted placeholder."""
 
     def __init__(self, name: str, height: int, colors=("#2a1205", "#0f0f12"),
-                 art: QPixmap | None = None, radius: int = 16, parent=None):
+                 art: QPixmap | None = None, radius: int = 16, parent=None, themed: bool = True):
         super().__init__(parent)
         from .icons import banner
-        self._image = banner(name)
+        # light theme looks for <name>_light.png first and otherwise paints its own light placeholder
+        self._image = banner(f"{name}_light") if (themed and theme.is_light()) else banner(name)
         self._colors = colors
         self._art = art
         self._radius = radius
@@ -206,7 +210,7 @@ class Banner(QFrame):
             rg.setColorAt(0, QColor(255, 106, 0, a)); rg.setColorAt(1, QColor(255, 106, 0, 0))
             p.fillRect(r, rg)
         # decorative sound wave
-        p.setPen(QPen(QColor(255, 255, 255, 22), 2))
+        p.setPen(QPen(ink(22 if not theme.is_light() else 18), 2))
         for k in range(3):
             wave = QPainterPath()
             for x in range(0, int(r.width()) + 8, 8):
@@ -247,7 +251,7 @@ def paint_voice_art(p: QPainter, circle: QRectF, color: QColor, icon_pm: QPixmap
     if selected:
         g.setColorAt(0, QColor("#ffad6b")); g.setColorAt(0.6, QColor("#ff6a00")); g.setColorAt(1, QColor("#d94f00"))
     else:
-        g.setColorAt(0, QColor("#3b3b42")); g.setColorAt(0.7, QColor("#232328")); g.setColorAt(1, QColor("#18181c"))
+        g.setColorAt(0, qc("disc0")); g.setColorAt(0.7, qc("disc1")); g.setColorAt(1, qc("disc2"))
     p.setPen(Qt.PenStyle.NoPen); p.setBrush(QBrush(g))
     p.drawEllipse(circle)
     if image is not None:
@@ -332,10 +336,10 @@ class VoiceAvatar(QAbstractButton):
                 p.drawEllipse(circle.adjusted(-5 - i * 3, -5 - i * 3, 5 + i * 3, 5 + i * 3))
         paint_voice_art(p, circle, self._color, self._icon_on if self._selected else self._icon_off,
                         self._image, self._selected)
-        ring = QColor("#ffb27a") if self._selected else QColor(255, 255, 255, 70 if self._hover else 26)
+        ring = QColor("#ffb27a") if self._selected else ink(70 if self._hover else 26)
         p.setBrush(Qt.BrushStyle.NoBrush); p.setPen(QPen(ring, 3 if self._selected else 2))
         p.drawEllipse(circle.adjusted(1, 1, -1, -1))
-        p.setPen(QColor("#ffffff") if self._selected else QColor("#c9c9d1"))
+        p.setPen(qc("text") if self._selected else qc("text3"))
         p.setFont(_font(9, QFont.Weight.Bold))
         text = p.fontMetrics().elidedText(self.label, Qt.TextElideMode.ElideRight, self.W - 6)
         p.drawText(QRectF(0, cy + d / 2 + 8, self.W, 20), Qt.AlignmentFlag.AlignHCenter, text)
@@ -362,7 +366,7 @@ class AvatarBadge(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(4, 4, self._size, self._size)
-        p.setPen(QPen(QColor("#0d0d10"), 6)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawEllipse(r)
+        p.setPen(QPen(qc("badge_rim"), 6)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawEllipse(r)
         paint_voice_art(p, r, self._color, self._icon, self._image, selected=True)
         p.setPen(QPen(QColor(ACCENT), 2.5)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawEllipse(r)
 
@@ -387,7 +391,7 @@ class SoundTile(QWidget):
         self._music = pixmap("fa6s.music", 14, "#ffffff")
         self._stop = pixmap("fa6s.stop", 26, "#ffffff")
         self._play = pixmap("fa6s.play", 26, "#ffffff")
-        self._kb = pixmap("fa6s.keyboard", 11, MUTED)
+        self._kb = pixmap("fa6s.keyboard", 11, tc("muted"))
         self.setFixedSize(self.W, self.H)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(name)
@@ -439,8 +443,8 @@ class SoundTile(QWidget):
         if self._playing:
             p.setPen(QPen(QColor(ACCENT), 3)); p.drawRoundedRect(t.adjusted(-2, -2, 2, 2), 15, 15)
         else:
-            p.setPen(QPen(QColor(255, 255, 255, 40), 1)); p.drawPath(path)
-        p.setPen(QColor(TEXT)); p.setFont(_font(8.5, QFont.Weight.Bold))
+            p.setPen(QPen(ink(40 if not theme.is_light() else 25), 1)); p.drawPath(path)
+        p.setPen(qc("text")); p.setFont(_font(8.5, QFont.Weight.Bold))
         name = p.fontMetrics().elidedText(self.name, Qt.TextElideMode.ElideRight, self.W - 4)
         p.drawText(QRectF(0, t.bottom() + 6, self.W, 18), Qt.AlignmentFlag.AlignHCenter, name)
         k = self._key_rect()
@@ -449,13 +453,13 @@ class SoundTile(QWidget):
             txt = self._key.upper()
             tw = min(k.width(), p.fontMetrics().horizontalAdvance(txt) + 14)
             chip = QRectF(k.center().x() - tw / 2, k.y(), tw, k.height())
-            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor("#2a2a31"))
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(qc("key_chip"))
             p.drawRoundedRect(chip, 5, 5)
-            p.setPen(QColor(TEXT))
+            p.setPen(qc("text"))
             p.drawText(chip, Qt.AlignmentFlag.AlignCenter,
                        p.fontMetrics().elidedText(txt, Qt.TextElideMode.ElideRight, int(tw) - 8))
         else:
-            p.setPen(QColor("#6b6b74"))
+            p.setPen(qc("hint"))
             p.drawText(k, Qt.AlignmentFlag.AlignCenter, T("Kısayol ekle"))
 
 
@@ -464,7 +468,7 @@ class AddTile(QAbstractButton):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._plus = pixmap("fa6s.plus", 24, "#a1a1aa")
+        self._plus = pixmap("fa6s.plus", 24, tc("icon"))
         self.setFixedSize(self.W, self.H)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(T("Bilgisayarından ses ekle"))
@@ -480,11 +484,11 @@ class AddTile(QAbstractButton):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         t = QRectF((self.W - self.S) / 2, 4, self.S, self.S)
-        p.setBrush(QColor("#1e1e24" if self._hover else "#18181c"))
-        pen = QPen(QColor(ACCENT if self._hover else "#3a3a42"), 1.5, Qt.PenStyle.DashLine)
+        p.setBrush(qc("add_bg_hover") if self._hover else qc("add_bg"))
+        pen = QPen(QColor(ACCENT) if self._hover else qc("add_border"), 1.5, Qt.PenStyle.DashLine)
         p.setPen(pen); p.drawRoundedRect(t, 14, 14)
         p.drawPixmap(int(t.center().x() - 12), int(t.center().y() - 12), self._plus)
-        p.setPen(QColor(TEXT)); p.setFont(_font(8.5, QFont.Weight.Bold))
+        p.setPen(qc("text")); p.setFont(_font(8.5, QFont.Weight.Bold))
         p.drawText(QRectF(0, t.bottom() + 6, self.W, 18), Qt.AlignmentFlag.AlignHCenter, T("Ekle"))
 
 
@@ -596,7 +600,7 @@ class ShortcutButton(QPushButton):
         super().__init__(parent)
         self.setObjectName("ShortcutBtn")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setIcon(icon("fa6s.keyboard", MUTED))
+        self.setIcon(icon("fa6s.keyboard", tc("muted")))
         self.set_combo(combo)
 
     def set_combo(self, combo: str):

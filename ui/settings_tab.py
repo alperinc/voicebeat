@@ -7,10 +7,11 @@ from PyQt6.QtWidgets import (
     QButtonGroup, QStackedWidget, QComboBox,
 )
 
-from audio import default_mic
+from audio import default_mic, desktop_audio
 from audio.settings import Settings
 from .i18n import LANGUAGES, T
 from .icons import ROOT, icon, voice_icon_name
+from .theme import c as tc
 from .voice_tab import PILL_SPACE
 from .widgets import BarSlider, HotkeyDialog, LevelDots, ShortcutButton, ToggleSwitch
 
@@ -25,6 +26,7 @@ SYSTEM_SHORTCUTS = [
     ("hear_off", "Kendimi duy kapat"),
     ("toggle_mute", "Mikrofonu sustur aç/kapa"),
     ("stop_sounds", "Tüm sesleri durdur"),
+    ("toggle_desktop_audio", "Masaüstü sesi aç/kapa"),
     ("show_window", "Pencereyi öne getir"),
 ]
 API_CHOICES = ["Windows WASAPI", "MME", "Windows DirectSound"]
@@ -88,7 +90,11 @@ class SettingsTab(QWidget):
     input_gain_changed = pyqtSignal(int)
     monitor_volume_changed = pyqtSignal(int)
     gate_changed = pyqtSignal(bool, int)
+    auto_level_changed = pyqtSignal(bool)
+    noise_suppression_changed = pyqtSignal(bool)
     hostapi_changed = pyqtSignal(str)
+    desktop_toggled = pyqtSignal(bool)
+    desktop_device_changed = pyqtSignal(str)
     hotkeys_changed = pyqtSignal()
 
     def __init__(self, settings: Settings, presets: dict, parent=None):
@@ -109,7 +115,7 @@ class SettingsTab(QWidget):
                                               ("Genel", "fa6s.sliders", self._general_page()),
                                               ("Kısayollar", "fa6s.keyboard", self._shortcut_page()))):
             b = QPushButton(f"  {T(text)}"); b.setObjectName("TabBtn")
-            b.setIcon(icon(ic, "#a1a1aa", on="#ff6a00"))
+            b.setIcon(icon(ic, tc("icon"), on="#ff6a00"))
             b.setCheckable(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _, idx=i: self._stack.setCurrentIndex(idx))
@@ -182,6 +188,22 @@ class SettingsTab(QWidget):
         cols.addWidget(c2, 1)
         lay.addLayout(cols)
 
+        c6, l6 = _card()
+        r6 = QHBoxLayout()
+        ic6 = QLabel(); ic6.setPixmap(icon("fa6s.wand-magic-sparkles", "#ff6a00").pixmap(20, 20))
+        r6.addWidget(ic6, 0, Qt.AlignmentFlag.AlignTop)
+        t6 = QVBoxLayout(); t6.setSpacing(2)
+        t6.addWidget(_label(T("Yapay Zekâ Gürültü Engelleme"), "CardTitle"))
+        d6 = _label(T("Klavye, mouse tıkı, kablo sürtünmesi, fan, nefes ve uğultuyu siler; sadece senin sesin gider. Konuşmadığında mikrofonu tamamen kapatır."), "Muted")
+        d6.setWordWrap(True)
+        t6.addWidget(d6)
+        r6.addLayout(t6, 1)
+        self.ns_sw = ToggleSwitch(st.noise_suppression)
+        r6.addWidget(self.ns_sw)
+        l6.addLayout(r6)
+        self.ns_sw.toggled.connect(self.noise_suppression_changed.emit)
+        lay.addWidget(c6)
+
         c3, l3 = _card()
         row = QHBoxLayout()
         tt = QVBoxLayout(); tt.setSpacing(2)
@@ -201,6 +223,47 @@ class SettingsTab(QWidget):
         lay.addWidget(c3)
 
         c4, l4 = _card()
+        r4 = QHBoxLayout()
+        t4 = QVBoxLayout(); t4.setSpacing(2)
+        t4.addWidget(_label(T("Ses Dengeleyici"), "CardTitle"))
+        t4.addWidget(_label(T("Sesini karşıya sabit, dolgun ve net bir seviyede iletir: kısık konuşma yükselir, bağırma patlamaz."), "Muted"))
+        r4.addLayout(t4, 1)
+        self.level_sw = ToggleSwitch(st.auto_level)
+        r4.addWidget(self.level_sw)
+        l4.addLayout(r4)
+        self.level_sw.toggled.connect(self.auto_level_changed.emit)
+        lay.addWidget(c4)
+
+        c5, l5 = _card()
+        r5 = QHBoxLayout()
+        t5 = QVBoxLayout(); t5.setSpacing(2)
+        t5.addWidget(_label(T("Masaüstü Sesi"), "CardTitle"))
+        s5 = _label(T("Bilgisayarında çalan her şey (film, oyun müziği, YouTube) mikrofonunla birlikte karşıya gider."), "Muted")
+        s5.setWordWrap(True)
+        t5.addWidget(s5)
+        r5.addLayout(t5, 1)
+        self.desktop_sw = ToggleSwitch(st.desktop_audio)
+        self.desktop_sw.toggled.connect(self.desktop_toggled.emit)
+        r5.addWidget(self.desktop_sw)
+        l5.addLayout(r5)
+        r6 = QHBoxLayout()
+        r6.addWidget(_label(T("Yakalanacak çıkış"), "RowLabel"), 1)
+        self.desktop_combo = QComboBox(); self.desktop_combo.setFixedWidth(260)
+        self.desktop_combo.addItem(T("Varsayılan çıkış (önerilen)"), "")
+        for name in desktop_audio.output_devices():
+            self.desktop_combo.addItem(name, name)
+        self.desktop_combo.setCurrentIndex(max(0, self.desktop_combo.findData(st.desktop_device)))
+        self.desktop_combo.currentIndexChanged.connect(
+            lambda _: self.desktop_device_changed.emit(self.desktop_combo.currentData()))
+        r6.addWidget(self.desktop_combo)
+        l5.addLayout(r6)
+        h5 = _label(T("Not: Discord'daki arkadaşlarının sesi de bu çıkıştan geliyorsa onlara geri gider (yankı). "
+                      "Kendimi duy da açıksa kendi sesin iki kez gidebilir."), "Hint")
+        h5.setWordWrap(True)
+        l5.addWidget(h5)
+        lay.addWidget(c5)
+
+        c4, l4 = _card()
         l4.addWidget(_label(T("Gelişmiş Ayarlar"), "CardTitle"))
         r4 = QHBoxLayout()
         tt4 = QVBoxLayout(); tt4.setSpacing(2)
@@ -218,6 +281,23 @@ class SettingsTab(QWidget):
         lay.addStretch()
         return page
 
+    theme_restart = pyqtSignal()
+
+    def set_theme_choice(self, name: str):
+        self.theme_combo.blockSignals(True)
+        self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(name)))
+        self.theme_combo.blockSignals(False)
+        self._st.theme = name
+
+    def _on_theme_combo(self, _):
+        self._st.theme = self.theme_combo.currentData()
+        self.theme_restart.emit()
+
+    def set_desktop_state(self, on: bool):
+        self.desktop_sw.blockSignals(True)
+        self.desktop_sw.setChecked(on)
+        self.desktop_sw.blockSignals(False)
+
     def _emit_gate(self):
         self.gate_changed.emit(self.gate_sw.isChecked(), self.gate_th.value())
 
@@ -226,6 +306,8 @@ class SettingsTab(QWidget):
         self.monitor.setValue(100)
         self.gate_sw.setChecked(True)
         self.gate_th.setValue(-50)
+        self.level_sw.setChecked(True)
+        self.ns_sw.setChecked(True)
 
     def set_device_names(self, mic: str, headphones: str):
         self._mic_name.setText(mic or T("Mikrofon"))
@@ -276,6 +358,19 @@ class SettingsTab(QWidget):
             lambda _: setattr(self._st, "language", self.lang_combo.currentData()))
         lr.addWidget(self.lang_combo)
         l1.addLayout(lr)
+        l1.addWidget(_line())
+        tr = QHBoxLayout()
+        tt_ = QVBoxLayout(); tt_.setSpacing(1)
+        tt_.addWidget(_label(T("Tema"), "RowLabel"))
+        tt_.addWidget(_label(T("Değiştirince uygulama yeniden başlar."), "Muted"))
+        tr.addLayout(tt_, 1)
+        self.theme_combo = QComboBox(); self.theme_combo.setFixedWidth(160)
+        self.theme_combo.addItem(T("Açık"), "light")
+        self.theme_combo.addItem(T("Koyu"), "dark")
+        self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(st.theme)))
+        self.theme_combo.currentIndexChanged.connect(self._on_theme_combo)
+        tr.addWidget(self.theme_combo)
+        l1.addLayout(tr)
         l1.addWidget(_line())
         dr = QHBoxLayout()
         dt = QVBoxLayout(); dt.setSpacing(1)
@@ -373,7 +468,7 @@ class SettingsTab(QWidget):
         grp = QButtonGroup(self)
         for i, (text, ic) in enumerate((("Sistem kısayolları", "fa6s.gear"), ("Ses kısayolları", "fa6s.microphone"))):
             b = QPushButton(f"  {T(text)}"); b.setObjectName("SubTab")
-            b.setIcon(icon(ic, "#d4d4d8", on="#ff8a3d"))
+            b.setIcon(icon(ic, tc("icon_strong"), on="#ff8a3d"))
             b.setCheckable(True); b.setChecked(i == 0)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _, idx=i: stack.setCurrentIndex(idx))
@@ -431,6 +526,11 @@ class SettingsTab(QWidget):
 
     def values(self) -> dict:
         return {"input_gain": self.gain.value(), "monitor_volume": self.monitor.value(),
+                "auto_level": self.level_sw.isChecked(),
+                "noise_suppression": self.ns_sw.isChecked(),
                 "gate_enabled": self.gate_sw.isChecked(), "gate_threshold_db": self.gate_th.value(),
                 "hostapi": self.api_combo.currentText(),
-                "language": self.lang_combo.currentData()}
+                "language": self.lang_combo.currentData(),
+                "theme": self.theme_combo.currentData(),
+                "desktop_audio": self.desktop_sw.isChecked(),
+                "desktop_device": self.desktop_combo.currentData()}

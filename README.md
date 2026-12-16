@@ -25,15 +25,18 @@
 ### 🎙 Voice changer
 - **21 real-time voices** in 9 categories: Deep, Giant, Chipmunk, Baby, Male → Female, Female → Male, Robot,
   Dalek, Demon, Alien, Ghost, Radio, Telephone, Megaphone, Cave, Stadium Announcer, Auto-Tune, Drunk, Whisper and more.
-- **Own DSP engine**, no AI models and no heavy downloads:
+- **Own DSP engine** for every voice effect, with no heavy downloads:
   - Phase-vocoder pitch shifter with formant control.
   - Auto-tune.
   - Filter-bank vocoder.
   - LPC whisper.
   - Freeverb-style reverb.
   - Echo, chorus, ring modulator, bitcrusher, distortion and compressor.
-- **Low latency**: 48 kHz with 512-sample blocks. Pitch voices add at most ~32 ms; every other voice adds none.
-- **3-band EQ**, voice volume, mic gain and a **noise gate** that cuts keyboard and fan noise while you're silent.
+- **Low latency**: 48 kHz with 10 ms blocks. Pitch voices add at most ~32 ms; noise suppression adds ~20 ms.
+- **AI noise suppression** ([RNNoise](https://github.com/xiph/rnnoise)): removes keyboard, mouse clicks, cable rub,
+  fans and hum, and fully closes the mic between sentences, so only your voice goes through.
+- **Auto level**: quiet speech is lifted and shouting is held back, so your voice arrives steady and clear.
+- **3-band EQ** (±12 dB shelves and mid peak), voice volume, mic gain and a speech-friendly **noise gate**.
 - **Hear myself** monitor on your headphones without adding delay to the main output.
 - **Custom voices** from simple JSON files, no code needed (see below).
 
@@ -43,7 +46,16 @@
 - Add any **MP3, WAV, OGG or FLAC** from your computer, several at once.
 - Clips play in your headphones **and go to the virtual mic**, so the other side hears them exactly like your voice.
   This works even while the voice changer is powered off.
-- Per-sound **global hotkeys**, rename, remove, stop all, and a separate soundboard volume.
+- **Two separate volumes**: *Soundboard → Others* (what they hear) and *Soundboard → Me* (what you hear).
+  Blast a track to the lobby at 100% while you listen at 25%.
+- Per-sound **global hotkeys**, rename, remove and stop all.
+
+### 🖥 Desktop audio
+- Send **whatever your PC plays** (a movie, a game soundtrack, YouTube) to the other side together with your voice
+  and the soundboard, with its own volume slider. Uses WASAPI loopback, no extra cables.
+
+### 🎨 Light and dark theme
+- Clean light theme by default; switch to dark with the moon button or in Settings → General.
 
 ### ⌨️ Global shortcuts
 ![Shortcuts](docs/screenshots/settings-shortcuts.png)
@@ -64,7 +76,8 @@
 **Audio tab**
 - Live input and output level meters.
 - Mic gain and headphone volume.
-- Noise gate threshold.
+- AI noise suppression, noise gate threshold and auto level.
+- Desktop audio on / off and capture device.
 - Audio driver switch (WASAPI / MME / DirectSound).
 
 **General tab**
@@ -72,6 +85,7 @@
 - Launch at startup and start minimized.
 - Start audio automatically.
 - Language: English / Türkçe.
+- Theme: light / dark.
 
 ## Quick start
 
@@ -99,17 +113,21 @@ Voice Beat as administrator too.
 ## How it works
 
 ```
-Microphone ─► gain ─► noise gate ─► voice chain ─► EQ ─► volume ─┬─► limiter ─► CABLE Input ══► "CABLE Output" mic
-                                                                  │                              (Discord / games / OBS)
-                                        soundboard clips ─────────┘
-                                                                  └─► Hear-myself monitor (headphones)
+Microphone ─► gain ─► RNNoise ─► gate ─► voice chain ─► EQ ─► auto level ─► volume ─┬─► limiter ─► CABLE Input ══► "CABLE Output" mic
+                       │                                                             │                         (Discord / games / OBS)
+                       │                       soundboard clips (Others volume) ─────┤
+                       │                       desktop audio (WASAPI loopback) ──────┘
+                       └─► … ─► Hear-myself monitor (your voice only)
+                               soundboard clips (Me volume) ─► headphones
 ```
 
 | Path | Purpose |
 |---|---|
 | `audio/fx.py` | DSP library: biquads, pitch/formant shifter, vocoder, LPC whisper, reverb, echo, chorus, dynamics… |
 | `audio/voices.py` | Voice catalog and loader for custom JSON voices |
-| `audio/engine.py` | Duplex WASAPI stream, EQ, gate, limiter, soundboard mixing, monitor and soundboard-only output |
+| `audio/engine.py` | Duplex WASAPI stream, EQ, gate, leveler, limiter, soundboard / desktop mixing, monitor and headphone outputs |
+| `audio/denoise.py` | RNNoise wrapper (DLL in `audio/native`) with a speech-probability gate |
+| `audio/desktop_audio.py` | WASAPI loopback capture of what the PC plays |
 | `audio/soundboard.py` | Clip loading, local playback, routing to the virtual mic |
 | `audio/default_mic.py` | Reads / sets the Windows default recording device |
 | `ui/` | PyQt6 interface: voices, soundboard, settings, side panel, custom painted widgets, i18n |
@@ -156,5 +174,7 @@ Prompts for generating voice avatars with an image AI are in
 
 - Font: [Poppins](https://fonts.google.com/specimen/Poppins), SIL Open Font License.
 - Icons: [Font Awesome Free](https://fontawesome.com) (CC BY 4.0), via [QtAwesome](https://github.com/spyder-ide/qtawesome).
+- Noise suppression: [RNNoise](https://github.com/xiph/rnnoise) (BSD) by Xiph.Org / Jean-Marc Valin; Windows build
+  from [pyrnnoise](https://github.com/pengzhendong/pyrnnoise) (Apache-2.0).
 - Virtual microphone: [VB-Audio Virtual Cable](https://vb-audio.com/Cable), installed separately.
-- Built with PyQt6, sounddevice, NumPy, SciPy, pygame-ce and keyboard.
+- Built with PyQt6, sounddevice, soundcard, NumPy, SciPy, pygame-ce and keyboard.

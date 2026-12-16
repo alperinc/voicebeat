@@ -102,6 +102,17 @@ If the level meter doesn't move: Settings → Audio → Advanced → <b>MME</b>.
     "Ses Seviyesi": "Voice Volume",
     "Bas": "Bass", "Orta": "Mid", "Tiz": "Treble",
     "Soundboard Sesi": "Soundboard Volume",
+    "Soundboard → Karşı Taraf": "Soundboard → Others",
+    "Soundboard → Ben": "Soundboard → Me",
+    "Ses Dengeleyici": "Auto Level",
+    "Yapay Zekâ Gürültü Engelleme": "AI Noise Suppression",
+    "Klavye, mouse tıkı, kablo sürtünmesi, fan, nefes ve uğultuyu siler; sadece senin sesin gider. Konuşmadığında mikrofonu tamamen kapatır.":
+        "Removes keyboard, mouse clicks, cable rub, fans, breathing and hum so only your voice goes through. Fully closes the mic while you're not talking.",
+    "Sesini karşıya sabit, dolgun ve net bir seviyede iletir: kısık konuşma yükselir, bağırma patlamaz.":
+        "Sends your voice at a steady, full and clear level: quiet speech is lifted, shouting won't blast.",
+    "Karşı tarafa giden ses seviyesi (mikrofon + soundboard + masaüstü)": "Level going out to others (mic + soundboard + desktop)",
+    "Soundboard seslerinin mikrofondan karşıya gidiş seviyesi": "How loud soundboard clips reach others through your mic",
+    "Soundboard seslerini kulaklığında ne kadar duyacağın": "How loud you hear soundboard clips in your headphones",
     "Varsayılana Sıfırla": "Reset to default",
     "Varsayılana sıfırla": "Reset to default",
 
@@ -109,8 +120,8 @@ If the level meter doesn't move: Settings → Audio → Advanced → <b>MME</b>.
     "Ses Panom": "My Soundboard",
     "Ses Yükle": "Upload sound",
     "Tümünü Durdur": "Stop all",
-    "Sol tık: çal / durdur  ·  Sağ tık: kısayol, yeniden adlandır, kaldır  ·  Sesler hem kulaklığına hem sanal kabloya gider.":
-        "Left click: play / stop  ·  Right click: shortcut, rename, remove  ·  Sounds go to both your headphones and the virtual cable.",
+    "Sol tık: çal / durdur  ·  Sağ tık: kısayol, yeniden adlandır, kaldır  ·  Sesler sanal kabloya ve kulaklığına ayrı ses seviyeleriyle gider (sağ panel).":
+        "Left click: play / stop  ·  Right click: shortcut, rename, remove  ·  Sounds go to the virtual cable and your headphones, each with its own volume (right panel).",
     "{n} ses  ·  bilgisayarından istediğin sesi ekle": "{n} sounds  ·  add any sound from your computer",
     "Henüz ses yok — bilgisayarından ses ekle": "No sounds yet — add some from your computer",
     "Ses Dosyası Seç": "Choose sound files",
@@ -162,6 +173,25 @@ If the level meter doesn't move: Settings → Audio → Advanced → <b>MME</b>.
     "Dil": "Language",
     "Değişiklik uygulama yeniden başlatılınca geçerli olur.": "Changes will be applied after restarting the app.",
     "Hakkında": "About",
+    "Tema": "Theme",
+    "Değiştirince uygulama yeniden başlar.": "The app restarts when you change it.",
+    "Açık": "Light",
+    "Koyu": "Dark",
+    "Koyu tema": "Dark theme",
+    "Açık tema": "Light theme",
+    "Masaüstü Sesi": "Desktop Audio",
+    "SOUNDBOARD & MASAÜSTÜ": "SOUNDBOARD & DESKTOP",
+    "Masaüstü sesi (bilgisayarda çalanı karşıya gönder)": "Desktop audio (send what your PC plays)",
+    "Bilgisayarında çalan her şey (film, oyun müziği, YouTube) mikrofonunla birlikte karşıya gider.":
+        "Everything your PC plays (movies, game soundtracks, YouTube) goes out together with your mic.",
+    "Yakalanacak çıkış": "Capture from",
+    "Varsayılan çıkış (önerilen)": "Default output (recommended)",
+    "Not: Discord'daki arkadaşlarının sesi de bu çıkıştan geliyorsa onlara geri gider (yankı). Kendimi duy da açıksa kendi sesin iki kez gidebilir.":
+        "Note: if your friends' Discord voices play through this output too, they'll be sent back to them (echo). With Hear myself on, your own voice may go out twice.",
+    "Masaüstü sesi aç/kapa": "Desktop audio on/off",
+    "Masaüstü sesi gidiyor": "Desktop audio on",
+    "Masaüstü sesi + kendimi duy: yankı olabilir": "Desktop audio + hear myself: may echo",
+    "Masaüstü sesi yakalanamadı": "Couldn't capture desktop audio",
     "Voice Beat'i varsayılan mikrofon yap": "Set Voice Beat as default microphone",
     "Oyunlar ve uygulamalar Voice Beat'i otomatik kullanır. Şu anki: {name}":
         "Games and apps use Voice Beat automatically. Current: {name}",

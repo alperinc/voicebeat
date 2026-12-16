@@ -13,7 +13,9 @@ from audio.settings import Settings
 from audio.soundboard import SoundboardPlayer
 from audio.voices import build_voice
 from .i18n import T, help_text, set_language
+from . import theme
 from .icons import ACCENT, BRAND, brand, icon, voice_icon_name
+from .theme import c as tc, qc
 from .settings_tab import SettingsTab
 from .side_panel import SidePanel
 from .soundboard_tab import SoundboardTab
@@ -52,7 +54,7 @@ class _Rail(QFrame):
         self._group = QButtonGroup(self)
         for i, (ic, tip) in enumerate(PAGES):
             b = QPushButton(); b.setObjectName("RailBtn")
-            b.setIcon(icon(ic, "#a1a1aa", on="#ffffff"))
+            b.setIcon(icon(ic, tc("icon"), on="#ffffff"))
             b.setIconSize(QSize(20, 20))
             b.setFixedSize(44, 44)
             b.setCheckable(True)
@@ -75,6 +77,7 @@ class _Rail(QFrame):
 
 class _TopBar(QFrame):
     help_clicked = pyqtSignal()
+    theme_clicked = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -89,11 +92,11 @@ class _TopBar(QFrame):
         self.search.setClearButtonEnabled(True)
         self.search.addAction(icon("fa6s.magnifying-glass", "#8b8b94"), QLineEdit.ActionPosition.LeadingPosition)
         wm = QLabel()
-        pm = brand("wordmark.png")
+        pm = brand("wordmark_dark.png" if theme.is_light() else "wordmark.png")
         if not pm.isNull():
             wm.setPixmap(pm.scaledToHeight(18, Qt.TransformationMode.SmoothTransformation))
         help_btn = QPushButton(); help_btn.setObjectName("TopIconBtn")
-        help_btn.setIcon(icon("fa6s.circle-question", "#a1a1aa")); help_btn.setIconSize(QSize(18, 18))
+        help_btn.setIcon(icon("fa6s.circle-question", tc("icon"))); help_btn.setIconSize(QSize(18, 18))
         help_btn.setFixedSize(36, 36); help_btn.setToolTip(T("Kurulum yardımı"))
         help_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         help_btn.clicked.connect(self.help_clicked.emit)
@@ -101,6 +104,13 @@ class _TopBar(QFrame):
         lay.addStretch()
         lay.addWidget(wm)
         lay.addSpacing(12)
+        theme_btn = QPushButton(); theme_btn.setObjectName("TopIconBtn")
+        theme_btn.setIcon(icon("fa6s.moon" if theme.is_light() else "fa6s.sun", tc("icon")))
+        theme_btn.setIconSize(QSize(17, 17)); theme_btn.setFixedSize(36, 36)
+        theme_btn.setToolTip(T("Koyu tema") if theme.is_light() else T("Açık tema"))
+        theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        theme_btn.clicked.connect(self.theme_clicked.emit)
+        lay.addWidget(theme_btn)
         lay.addWidget(help_btn)
 
 
@@ -111,7 +121,8 @@ class _ControlPill(QWidget):
     mic_clicked = pyqtSignal()
     ear_clicked = pyqtSignal()
     mute_clicked = pyqtSignal()
-    W, H = 290, 100
+    desktop_clicked = pyqtSignal()
+    W, H = 344, 100
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -120,7 +131,7 @@ class _ControlPill(QWidget):
         def small(name, tip, ic, on_color, sig, obj="PillBtn"):
             b = QPushButton(self); b.setObjectName(obj)
             b.setFixedSize(44, 44)
-            b.setIcon(icon(ic, "#d4d4d8", on=on_color)); b.setIconSize(QSize(18, 18))
+            b.setIcon(icon(ic, tc("icon_strong"), on=on_color)); b.setIconSize(QSize(18, 18))
             b.setToolTip(T(tip))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(sig.emit)
@@ -142,30 +153,36 @@ class _ControlPill(QWidget):
         self.mute = small("mute", "Mikrofonu sustur", "fa6s.microphone-slash", "#ef4444", self.mute_clicked)
         self.mute.setCheckable(True)
         self.mute.setProperty("danger", True)
+        self.desktop = small("desktop", "Masaüstü sesi (bilgisayarda çalanı karşıya gönder)", "fa6s.desktop",
+                             "#ff8a3d", self.desktop_clicked)
+        self.desktop.setCheckable(True)
 
         y = (self.H - 44) // 2
         self.power.move(18, y)
         self.mic.move(18 + 44 + 12, (self.H - 84) // 2)
         self.ear.move(18 + 44 + 12 + 84 + 12, y)
-        self.mute.move(18 + 44 + 12 + 84 + 12 + 44 + 10, y)
+        self.desktop.move(18 + 44 + 12 + 84 + 12 + 44 + 10, y)
+        self.mute.move(18 + 44 + 12 + 84 + 12 + 44 + 10 + 44 + 10, y)
 
-    def set_state(self, running: bool, voice_on: bool, monitoring: bool, muted: bool):
+    def set_state(self, running: bool, voice_on: bool, monitoring: bool, muted: bool, desktop: bool = False):
         self.power.setChecked(running)
         self.power.setProperty("on", running); repolish(self.power)
         lit = running and voice_on
         self.mic.setProperty("on", lit); repolish(self.mic)
+        self.mic.setIcon(icon("fa6s.microphone", "#ffffff" if lit else tc("mic_off_icon")))
         self._glow.setEnabled(lit)
         self.mic.setToolTip(T("Ses değiştirici: AÇIK") if voice_on else T("Ses değiştirici: KAPALI"))
         self.ear.setChecked(monitoring)
         self.mute.setChecked(muted)
+        self.desktop.setChecked(desktop)
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(4, (self.H - 64) / 2, self.W - 8, 64)
         path = QPainterPath(); path.addRoundedRect(r, 22, 22)
-        p.fillPath(path, QColor(26, 26, 31, 245))
-        p.setPen(QPen(QColor("#2e2e36"), 1)); p.drawPath(path)
+        p.fillPath(path, qc("pill_bg"))
+        p.setPen(QPen(qc("pill_border"), 1)); p.drawPath(path)
 
 
 class _Center(QWidget):
@@ -209,6 +226,7 @@ class _Footer(QFrame):
         self.status = QLabel(T("Kapalı")); self.status.setObjectName("StatusTitle")
         self.status_sub = QLabel(T("Başlatmak için güç tuşuna bas")); self.status_sub.setObjectName("StatusSub")
         self.meter = LevelDots(); self.meter.setFixedWidth(150)
+        self.meter.setToolTip(T("Karşı tarafa giden ses seviyesi (mikrofon + soundboard + masaüstü)"))
         status.addStretch(); status.addWidget(self.status); status.addWidget(self.status_sub)
         status.addWidget(self.meter); status.addStretch()
         lay.addLayout(status)
@@ -226,7 +244,7 @@ class _Footer(QFrame):
             col.addStretch(); col.addLayout(cap); col.addWidget(combo); col.addStretch()
             lay.addLayout(col)
         refresh = QPushButton(); refresh.setObjectName("FooterIconBtn")
-        refresh.setIcon(icon("fa6s.rotate", "#d4d4d8")); refresh.setIconSize(QSize(15, 15))
+        refresh.setIcon(icon("fa6s.rotate", tc("icon_strong"))); refresh.setIconSize(QSize(15, 15))
         refresh.setFixedSize(36, 36)
         refresh.setToolTip(T("Cihazları yenile"))
         refresh.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -247,8 +265,8 @@ class _Footer(QFrame):
     def paintEvent(self, _):
         # plain black, same as the app background
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#09090b"))
-        p.fillRect(0, 0, self.width(), 1, QColor("#16161a"))
+        p.fillRect(self.rect(), qc("footer_bg"))
+        p.fillRect(0, 0, self.width(), 1, qc("footer_line"))
 
     def refresh(self, use_saved: bool):
         """Reload device lists, keeping the current (or saved) choice by name."""
@@ -298,10 +316,11 @@ class MainWindow(QMainWindow):
             self.setWindowIcon(QIcon(str(ico)))
         self.setMinimumSize(1180, 720)
         self.resize(1360, 820)
-        self.setStyleSheet(app_style(font_family))
 
         self._settings = st = Settings.load()
         set_language(st.language)
+        theme.set_theme(st.theme)
+        self.setStyleSheet(app_style(font_family))
         self._engine = AudioEngine(st.hostapi)
         self._soundboard = SoundboardPlayer()
         self._soundboard.set_engine(self._engine)
@@ -337,6 +356,7 @@ class MainWindow(QMainWindow):
 
         self._wire()
         self._engine.set_sound_device(self._footer.out_combo.currentData())
+        self._engine.set_local_device(self._footer.mon_combo.currentData())
         self._apply_settings_to_engine()
         self._show_voice(self._voice_tab.current)
         self._settings_tab.set_device_names(self._footer.in_combo.currentText(),
@@ -362,6 +382,7 @@ class MainWindow(QMainWindow):
         self._rail.page_changed.connect(self._goto)
         self._top.search.textChanged.connect(self._on_search)
         self._top.help_clicked.connect(self._help)
+        self._top.theme_clicked.connect(self._toggle_theme)
         self._voice_tab.help_requested.connect(self._help)
         self._voice_tab.voice_changed.connect(self._on_voice)
 
@@ -369,17 +390,25 @@ class MainWindow(QMainWindow):
         self._pill.mic_clicked.connect(lambda: self.set_voice_enabled(not self._engine.voice_enabled))
         self._pill.ear_clicked.connect(lambda: self.set_monitor(not self._want_monitor))
         self._pill.mute_clicked.connect(lambda: self.set_muted(not self._engine.mic_muted))
+        self._pill.desktop_clicked.connect(lambda: self.set_desktop_audio(not self._engine.desktop_enabled))
+        self._panel.desktop_volume_changed.connect(self._engine.set_desktop_volume)
+        self._settings_tab.desktop_toggled.connect(self.set_desktop_audio)
+        self._settings_tab.desktop_device_changed.connect(self._on_desktop_device)
 
         self._panel.volume_changed.connect(self._engine.set_volume)
         self._panel.eq_changed.connect(self._engine.set_eq)
         self._panel.soundboard_volume_changed.connect(self._engine.set_soundboard_volume)
+        self._panel.soundboard_local_volume_changed.connect(self._engine.set_soundboard_local_volume)
 
         s = self._settings_tab
         s.input_gain_changed.connect(self._engine.set_input_gain)
         s.monitor_volume_changed.connect(self._engine.set_monitor_volume)
         s.gate_changed.connect(self._engine.set_gate)
+        s.auto_level_changed.connect(self._engine.set_auto_level)
+        s.noise_suppression_changed.connect(self._engine.set_noise_suppression)
         s.hostapi_changed.connect(self._on_hostapi)
         s.hotkeys_changed.connect(self._bind_global_hotkeys)
+        s.theme_restart.connect(self.restart)
 
         self._footer.input_changed.connect(self._restart_if_running)
         self._footer.output_changed.connect(self._restart_if_running)
@@ -391,9 +420,15 @@ class MainWindow(QMainWindow):
         self._engine.set_volume(st.volume)
         self._engine.set_eq(st.bass, st.mid, st.treble)
         self._engine.set_gate(st.gate_enabled, st.gate_threshold_db)
+        self._engine.set_auto_level(st.auto_level)
+        self._engine.set_noise_suppression(st.noise_suppression)
         self._engine.set_soundboard_volume(st.soundboard_volume)
+        self._engine.set_soundboard_local_volume(st.soundboard_local_volume)
         self._engine.set_input_gain(st.input_gain)
         self._engine.set_monitor_volume(st.monitor_volume)
+        self._engine.set_desktop_volume(st.desktop_volume)
+        if st.desktop_audio:
+            self._engine.set_desktop_audio(True, st.desktop_device)
 
     def _goto(self, idx: int):
         self._stack.setCurrentIndex(idx)
@@ -405,6 +440,21 @@ class MainWindow(QMainWindow):
         page = self._stack.currentWidget()
         if hasattr(page, "filter_text"):
             page.filter_text(text)
+
+    def _toggle_theme(self):
+        self._settings_tab.set_theme_choice("dark" if theme.is_light() else "light")
+        self.restart()
+
+    def restart(self):
+        """Relaunch the app (theme changes are applied at startup)."""
+        import sys
+        from PyQt6.QtCore import QProcess
+        from audio.paths import FROZEN, ROOT
+        self.close()
+        if FROZEN:
+            QProcess.startDetached(sys.executable, [])
+        else:
+            QProcess.startDetached(sys.executable, [str(ROOT / "main.py")], str(ROOT))
 
     def _help(self):
         QMessageBox.information(self, T("Voice Beat — Yardım"), help_text())
@@ -452,6 +502,7 @@ class MainWindow(QMainWindow):
             self.power_on()
 
     def _on_monitor_device(self):
+        self._engine.set_local_device(self._footer.mon_combo.currentData())
         self._settings_tab.set_device_names(self._footer.in_combo.currentText(),
                                             self._footer.mon_combo.currentText())
         if self._engine.is_monitoring:
@@ -476,6 +527,17 @@ class MainWindow(QMainWindow):
                 self._engine.stop_monitor()
         self._sync_ui()
 
+    def set_desktop_audio(self, on: bool):
+        self._settings.desktop_audio = on
+        self._engine.set_desktop_audio(on, self._settings.desktop_device)
+        self._settings_tab.set_desktop_state(on)
+        self._sync_ui()
+
+    def _on_desktop_device(self, device: str):
+        self._settings.desktop_device = device or ""
+        if self._engine.desktop_enabled:
+            self._engine.set_desktop_audio(True, self._settings.desktop_device)
+
     def set_muted(self, on: bool):
         self._engine.mic_muted = on
         self._sync_ui()
@@ -487,6 +549,7 @@ class MainWindow(QMainWindow):
         self._engine.set_preferred_api(api)
         self._footer.refresh(use_saved=False)
         self._engine.set_sound_device(self._footer.out_combo.currentData())
+        self._engine.set_local_device(self._footer.mon_combo.currentData())
         if running:
             self.power_on()
         self._sync_ui()
@@ -494,7 +557,7 @@ class MainWindow(QMainWindow):
     def _sync_ui(self):
         e = self._engine
         running = e.is_running
-        self._pill.set_state(running, e.voice_enabled, self._want_monitor, e.mic_muted)
+        self._pill.set_state(running, e.voice_enabled, self._want_monitor, e.mic_muted, e.desktop_enabled)
         f = self._footer
         f.status.setProperty("on", running); repolish(f.status)
         if not running:
@@ -505,6 +568,11 @@ class MainWindow(QMainWindow):
             name = T(self._voice_tab.info()["label"])
             f.status_sub.setText(T("Efekt: {name}", name=name) if e.voice_enabled
                                  else T("Efekt kapalı — doğal sesin gidiyor"))
+        if e.desktop_enabled:
+            extra = T("Masaüstü sesi gidiyor")
+            if self._want_monitor and running:
+                extra = T("Masaüstü sesi + kendimi duy: yankı olabilir")
+            f.status_sub.setText((f.status_sub.text() + "  ·  " if running else "") + extra)
 
     def _tick(self):
         e = self._engine
@@ -512,8 +580,15 @@ class MainWindow(QMainWindow):
             err, e.voice_error = e.voice_error, None
             self._footer.status_sub.setText(T("Efekt hata verdi, temiz sese geçildi"))
             print("voice error:", err)
+        if e.desktop_enabled and e.desktop_error:
+            err = e.desktop_error
+            self.set_desktop_audio(False)
+            self._footer.status_sub.setText(T("Masaüstü sesi yakalanamadı"))
+            print("desktop audio error:", err)
         rms = e.input_level if e.is_running else 0.0
-        self._footer.meter.set_level(max(0.0, min(1.0, (20 * math.log10(rms + 1e-9) + 60) / 60)))
+        out = e.output_level if (e.is_running or e._sound_stream is not None) else 0.0
+        # footer meter = what actually goes to the virtual cable (mic + soundboard + desktop)
+        self._footer.meter.set_level(max(0.0, min(1.0, (20 * math.log10(out + 1e-9) + 60) / 60)))
         self._settings_tab.update_levels(rms, e.output_level if e.is_running else 0.0)
 
     # ── hotkeys
@@ -561,6 +636,7 @@ class MainWindow(QMainWindow):
             "hear_off": lambda: self.set_monitor(False),
             "toggle_mute": lambda: self.set_muted(not e.mic_muted),
             "stop_sounds": self._soundboard.stop,
+            "toggle_desktop_audio": lambda: self.set_desktop_audio(not e.desktop_enabled),
             "random_voice": self._voice_tab.random_voice,
             "show_window": self._bring_to_front,
         }
@@ -586,6 +662,5 @@ class MainWindow(QMainWindow):
             print("ayarlar kaydedilemedi:", exc)
         self._unbind_global_hotkeys()
         self._sb_tab.unbind_hotkeys()
-        self._engine.stop()
-        self._engine._close_sound_stream()
+        self._engine.shutdown()
         event.accept()

@@ -16,6 +16,7 @@ DEFAULT_HOTKEYS = {
     "hear_off": "",
     "toggle_mute": "ctrl+alt+f11",
     "stop_sounds": "ctrl+alt+f12",
+    "toggle_desktop_audio": "",
     "random_voice": "",
     "show_window": "",
 }
@@ -33,10 +34,17 @@ class Settings:
     treble: int = 50
     gate_enabled: bool = True
     gate_threshold_db: int = -50
+    auto_level: bool = True
+    noise_suppression: bool = True
     soundboard_volume: int = 85
+    soundboard_local_volume: int = 25
     input_gain: int = 100
     monitor_volume: int = 100
+    desktop_audio: bool = False
+    desktop_volume: int = 60
+    desktop_device: str = ""   # "" = Windows default output
     language: str = "en"
+    theme: str = "light"
     hostapi: str = "Windows WASAPI"  # "MME" if a device stays silent under WASAPI
     start_minimized: bool = False
     auto_start: bool = False

@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
 )
 
 from audio.voices import CATEGORIES, list_presets
+from . import theme
 from .i18n import T
 from .icons import brand, icon, voice_icon_name
 from .widgets import Banner, FlowGrid, VoiceAvatar
@@ -46,7 +47,7 @@ class VoiceTab(QWidget):
         lay.setContentsMargins(20, 4, 20, PILL_SPACE)
         lay.setSpacing(0)
 
-        hero = Banner("voices", 190, ("#1d0c02", "#120a06", "#0d0d10"), brand("vb_glow.png"))
+        hero = Banner("voices", 190, theme.c("banner_voices"), brand("vb_glow.png"))
         hl = QVBoxLayout(hero)
         hl.setContentsMargins(34, 26, 34, 26)
         hl.setSpacing(2)
@@ -56,11 +57,11 @@ class VoiceTab(QWidget):
         s.setObjectName("BannerSub")
         btns = QHBoxLayout(); btns.setSpacing(8)
         rnd = QPushButton("  " + T("Rastgele Ses")); rnd.setObjectName("PrimaryBtn")
-        rnd.setIcon(icon("fa6s.shuffle", "#ffffff"))
+        rnd.setIcon(icon("fa6s.shuffle", theme.c("primary_text")))
         rnd.setCursor(Qt.CursorShape.PointingHandCursor)
         rnd.clicked.connect(self.random_voice)
         how = QPushButton("  " + T("Nasıl kurulur?")); how.setObjectName("DarkBtn")
-        how.setIcon(icon("fa6s.circle-question", "#ffffff"))
+        how.setIcon(icon("fa6s.circle-question", theme.c("dark_btn_text")))
         how.setCursor(Qt.CursorShape.PointingHandCursor)
         how.clicked.connect(self.help_requested.emit)
         btns.addWidget(rnd); btns.addWidget(how); btns.addStretch()
