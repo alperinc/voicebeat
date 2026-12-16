@@ -15,6 +15,7 @@ DARK = {
     "track": "#1b1b20", "valbox": "#121216", "valbox_border": "#2a2a31",
     "switch_off": "#2e2e35", "knob_off": "#9a9aa3", "dot_off": "#2a2a31",
     "disc0": "#3b3b42", "disc1": "#232328", "disc2": "#18181c", "ink": (255, 255, 255), "badge_rim": "#0d0d10",
+    "pill_icon": "#d4d4d8",
     "pill_bg": (26, 26, 31, 245), "pill_border": "#2e2e36", "pill_btn": "#26262c", "pill_btn_hover": "#303037",
     "mic_off0": "#3a3a42", "mic_off1": "#1c1c21", "mic_off_border": "#3a3a42", "mic_off_icon": "#ffffff",
     "add_bg": "#18181c", "add_bg_hover": "#1e1e24", "add_border": "#3a3a42", "key_chip": "#2a2a31",
@@ -46,8 +47,10 @@ SIGNATURE = {
     "track": "#f1f1f3", "valbox": "#ffffff", "valbox_border": "#dcdce2",
     "switch_off": "#d4d4db", "knob_off": "#ffffff", "dot_off": "#dcdce2",
     "disc0": "#ffffff", "disc1": "#ececef", "disc2": "#d8d8de", "ink": (13, 27, 62), "badge_rim": "#ffffff",
-    "pill_bg": (255, 255, 255, 250), "pill_border": "#dcdce2", "pill_btn": "#f1f1f3", "pill_btn_hover": "#e7e7eb",
-    "mic_off0": "#f6f6f7", "mic_off1": "#d8d8de", "mic_off_border": "#cfcfd6", "mic_off_icon": "#1f2f5c",
+    # control pill: navy like the frame, orange ring on the mic
+    "pill_bg": (8, 23, 63, 245), "pill_border": "#1c3373", "pill_btn": "#122a68", "pill_btn_hover": "#1b377c",
+    "pill_icon": "#dbe3f6",
+    "mic_off0": "#1f3c88", "mic_off1": "#0a1c4d", "mic_off_border": "rgba(255,106,0,170)", "mic_off_icon": "#ffffff",
     "add_bg": "#ffffff", "add_bg_hover": "#fff4ec", "add_border": "#cfcfd6", "key_chip": "#ececef",
     "footer_bg": "#08173f", "footer_line": "#08173f",   # deep navy: the rail fades into it seamlessly
     "footer_text": "#ffffff", "footer_muted": "#9fb0d6", "footer_hint": "#7086b8",
@@ -72,6 +75,7 @@ LIGHT = {
     "track": "#f1eee9", "valbox": "#ffffff", "valbox_border": "#e2ddd6",
     "switch_off": "#dcd7d0", "knob_off": "#ffffff", "dot_off": "#e2ddd6",
     "disc0": "#fbfaf8", "disc1": "#ece8e3", "disc2": "#ddd8d1", "ink": (0, 0, 0), "badge_rim": "#faf8f5",
+    "pill_icon": "#3f3f46",
     "pill_bg": (255, 255, 255, 250), "pill_border": "#e5e0d8", "pill_btn": "#f2efea", "pill_btn_hover": "#e9e5df",
     "mic_off0": "#f4f2ee", "mic_off1": "#dcd7cf", "mic_off_border": "#d6d0c7", "mic_off_icon": "#52525b",
     "add_bg": "#faf8f5", "add_bg_hover": "#fff4ec", "add_border": "#d6d0c7", "key_chip": "#efebe5",

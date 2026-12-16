@@ -137,7 +137,7 @@ class _ControlPill(QWidget):
         def small(name, tip, ic, on_color, sig, obj="PillBtn"):
             b = QPushButton(self); b.setObjectName(obj)
             b.setFixedSize(44, 44)
-            b.setIcon(icon(ic, tc("icon_strong"), on=on_color)); b.setIconSize(QSize(18, 18))
+            b.setIcon(icon(ic, tc("pill_icon"), on=on_color)); b.setIconSize(QSize(18, 18))
             b.setToolTip(T(tip))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(sig.emit)
