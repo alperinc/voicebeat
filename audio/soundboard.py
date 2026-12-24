@@ -71,6 +71,7 @@ class SoundboardPlayer:
             if self._engine:
                 self._engine.stop_sound(sound_id)
         else:
+            self.stop()                     # one sound at a time: a new one replaces the old
             entry["channel"] = entry["snd"].play()
             if self._engine and entry["audio_data"] is not None:
                 self._engine.play_sound(sound_id, entry["audio_data"].copy(), TARGET_SR)

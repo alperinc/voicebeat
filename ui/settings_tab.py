@@ -27,6 +27,7 @@ SYSTEM_SHORTCUTS = [
     ("toggle_mute", "Mikrofonu sustur aç/kapa"),
     ("stop_sounds", "Tüm sesleri durdur"),
     ("toggle_desktop_audio", "Masaüstü sesi aç/kapa"),
+    ("toggle_record", "Kaydı başlat/durdur"),
     ("show_window", "Pencereyi öne getir"),
 ]
 API_CHOICES = ["Windows WASAPI", "MME", "Windows DirectSound"]
@@ -516,6 +517,8 @@ class SettingsTab(QWidget):
             return
         combo = "" if dlg.result_key is HotkeyDialog.CLEARED else dlg.result_key
         kind, key = target
+        if key == "toggle_record" and combo == "*":
+            combo = "num *"                      # the numpad key, not the * next to 0
         if kind == "sys":
             self._st.hotkeys[key] = combo
         elif combo:

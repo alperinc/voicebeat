@@ -18,6 +18,7 @@ DEFAULT_HOTKEYS = {
     "stop_sounds": "ctrl+alt+f12",
     "toggle_desktop_audio": "",
     "random_voice": "",
+    "toggle_record": "num *",
     "show_window": "",
 }
 
@@ -43,6 +44,7 @@ class Settings:
     desktop_audio: bool = False
     desktop_volume: int = 60
     desktop_device: str = ""   # "" = Windows default output
+    record_mode: str = "all"   # all | mic | others (everything except your mic)
     language: str = "en"
     theme: str = "signature"
     hostapi: str = "Windows WASAPI"  # "MME" if a device stays silent under WASAPI

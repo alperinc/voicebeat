@@ -5,6 +5,10 @@ import warnings
 import numpy as np
 
 try:
+    import comtypes  # noqa: F401 - must come first: soundcard switches this thread's COM mode and comtypes then fails
+except Exception:
+    pass
+try:
     import soundcard as _sc
 except Exception:  # pragma: no cover - optional dependency
     _sc = None

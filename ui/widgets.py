@@ -523,6 +523,8 @@ class FlowGrid(QWidget):
         self._grid.setVerticalSpacing(spacing + 4)
         self._grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        # without this the current columns become the minimum width, so the page can grow but never shrink
+        self.setMinimumWidth(item_w)
 
     def set_items(self, widgets: list[QWidget], all_widgets=None):
         for w in (all_widgets or self._items):

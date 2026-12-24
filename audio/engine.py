@@ -7,6 +7,7 @@ from scipy.signal import sosfilt
 from . import denoise
 from .desktop_audio import DesktopCapture
 from .fx import AutoLevel, Gate, SoftClip
+from .recorder import Recorder
 
 PREFERRED_SR   = 48000
 BLOCKSIZE      = 480   # = one RNNoise frame (10 ms), so noise suppression adds no buffering
@@ -136,6 +137,8 @@ class AudioEngine:
         self._local_device = None
         self._local_sounds: dict[str, np.ndarray] = {}
         self._local_lock   = threading.Lock()
+
+        self.recorder      = Recorder()
 
         self.is_running    = False
         self.is_monitoring = False
@@ -359,6 +362,7 @@ class AudioEngine:
             self._ensure_sound_stream()
 
     def shutdown(self):
+        self.recorder.stop()
         self.desktop_enabled = False
         self._desktop.stop()
         self._stop_main()
@@ -404,7 +408,10 @@ class AudioEngine:
                 y = self._leveler.process(y)
             y = y * self._volume
             voice_only = np.clip(y, -1.0, 1.0)  # "hear myself" = just your voice; clips have their own path
-            self._mix_sounds(y, frames)
+            sounds = self._mix_sounds(frames)
+        self.recorder.push_voice(voice_only)
+        self.recorder.push_sounds(sounds)
+        y = y + sounds
         self._mix_desktop(y, frames)
 
         y = self._limiter.process(y).astype(np.float32)
@@ -413,8 +420,9 @@ class AudioEngine:
         if self.is_monitoring:
             self._monitor.push(voice_only)
 
-    def _mix_sounds(self, y, frames):
+    def _mix_sounds(self, frames):
         # caller holds self._lock
+        y = np.zeros(frames)
         if self._sounds:
             gain = self._sb_volume
             keep = {}
@@ -424,15 +432,16 @@ class AudioEngine:
                 if len(s) > n:
                     keep[sid] = s[n:]
             self._sounds = keep
+        return y
 
     def _mix_desktop(self, y, frames):
         if self.desktop_enabled:
             y += self._desktop_buf.pull(frames) * self._desktop_vol
 
     def _sound_cb(self, outdata, frames, t, status):
-        y = np.zeros(frames)
         with self._lock:
-            self._mix_sounds(y, frames)
+            y = self._mix_sounds(frames)
+        self.recorder.push_sounds(y)
         self._mix_desktop(y, frames)
         y = self._limiter.process(y).astype(np.float32)
         self.output_level = float(np.sqrt(np.mean(y * y)))

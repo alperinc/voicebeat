@@ -121,6 +121,9 @@ class SoundboardTab(QWidget):
         paths, _ = QFileDialog.getOpenFileNames(
             self, T("Ses Dosyası Seç"), "",
             f"{T('Ses Dosyaları')} (*.mp3 *.wav *.ogg *.flac);;{T('Tüm Dosyalar')} (*)")
+        self.add_files(paths)
+
+    def add_files(self, paths: list[str]) -> bool:
         failed = []
         for path in paths:
             ok, sid = self._player.load(path)
@@ -134,6 +137,7 @@ class SoundboardTab(QWidget):
             self._refilter()
         if failed:
             QMessageBox.warning(self, T("Yüklenemedi"), T("Şu dosyalar açılamadı:") + "\n" + "\n".join(failed))
+        return not failed
 
     def _menu(self, sid: str, pos):
         m = QMenu(self)

@@ -1,10 +1,11 @@
 import math
+import time
 
 import sounddevice as sd
 from PyQt6.QtCore import Qt, QTimer, QObject, QSize, QRectF, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QAction
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QComboBox, QFrame,
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QComboBox, QFrame,
     QStackedWidget, QMessageBox, QButtonGroup, QLineEdit, QGraphicsDropShadowEffect,
 )
 
@@ -16,14 +17,16 @@ from .i18n import T, help_text, set_language
 from . import theme
 from .icons import ACCENT, BRAND, brand, icon, voice_icon_name
 from .theme import c as tc, qc
+from .recordings_tab import MODES as RECORD_MODES, RecordingsTab, clock, recordings_dir
 from .settings_tab import SettingsTab
 from .side_panel import SidePanel
 from .soundboard_tab import SoundboardTab
 from .style import app_style, repolish
 from .voice_tab import VoiceTab
-from .widgets import LevelDots, paint_frame_pattern
+from .widgets import HotkeyDialog, LevelDots, paint_frame_pattern
 
-PAGES = (("fa6s.microphone-lines", "Sesler"), ("fa6s.table-cells-large", "Soundboard"), ("fa6s.gear", "Ayarlar"))
+PAGES = (("fa6s.microphone-lines", "Sesler"), ("fa6s.table-cells-large", "Soundboard"),
+         ("fa6s.record-vinyl", "Kayıtlar"), ("fa6s.gear", "Ayarlar"))
 
 class _HotkeyBridge(QObject):
     # keyboard-library callbacks run on its own thread; a signal hops them to the Qt thread
@@ -128,7 +131,8 @@ class _ControlPill(QWidget):
     ear_clicked = pyqtSignal()
     mute_clicked = pyqtSignal()
     desktop_clicked = pyqtSignal()
-    W, H = 344, 100
+    record_clicked = pyqtSignal()
+    W, H = 398, 100
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -137,6 +141,7 @@ class _ControlPill(QWidget):
         def small(name, tip, ic, on_color, sig, obj="PillBtn"):
             b = QPushButton(self); b.setObjectName(obj)
             b.setFixedSize(44, 44)
+            on_color = theme.P.get("pill_icon_on", on_color) if on_color == "#ff8a3d" else on_color  # mute keeps red
             b.setIcon(icon(ic, tc("pill_icon"), on=on_color)); b.setIconSize(QSize(18, 18))
             b.setToolTip(T(tip))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -162,6 +167,9 @@ class _ControlPill(QWidget):
         self.desktop = small("desktop", "Masaüstü sesi (bilgisayarda çalanı karşıya gönder)", "fa6s.desktop",
                              "#ff8a3d", self.desktop_clicked)
         self.desktop.setCheckable(True)
+        self.record = small("record", "Kaydı başlat / durdur", "fa6s.circle-dot", "#ef4444", self.record_clicked)
+        self.record.setCheckable(True)
+        self.record.setProperty("danger", True)
 
         y = (self.H - 44) // 2
         self.power.move(18, y)
@@ -169,14 +177,15 @@ class _ControlPill(QWidget):
         self.ear.move(18 + 44 + 12 + 84 + 12, y)
         self.desktop.move(18 + 44 + 12 + 84 + 12 + 44 + 10, y)
         self.mute.move(18 + 44 + 12 + 84 + 12 + 44 + 10 + 44 + 10, y)
+        self.record.move(18 + 44 + 12 + 84 + 12 + 3 * (44 + 10), y)
 
     def set_state(self, running: bool, voice_on: bool, monitoring: bool, muted: bool, desktop: bool = False):
         self.power.setChecked(running)
         self.power.setProperty("on", running); repolish(self.power)
         lit = running and voice_on
         self.mic.setProperty("on", lit); repolish(self.mic)
-        self.mic.setIcon(icon("fa6s.microphone", "#ffffff" if lit else tc("mic_off_icon")))
-        self._glow.setEnabled(lit)
+        self.mic.setIcon(icon("fa6s.microphone", theme.P.get("mic_on_icon", "#ffffff") if lit else tc("mic_off_icon")))
+        self._glow.setEnabled(lit and theme.P.get("mic_glow", True))
         self.mic.setToolTip(T("Ses değiştirici: AÇIK") if voice_on else T("Ses değiştirici: KAPALI"))
         self.ear.setChecked(monitoring)
         self.mute.setChecked(muted)
@@ -233,7 +242,10 @@ class _Footer(QFrame):
         self.status_sub = QLabel(T("Başlatmak için güç tuşuna bas")); self.status_sub.setObjectName("StatusSub")
         self.meter = LevelDots(off_key="footer_dot_off"); self.meter.setFixedWidth(150)
         self.meter.setToolTip(T("Karşı tarafa giden ses seviyesi (mikrofon + soundboard + masaüstü)"))
-        status.addStretch(); status.addWidget(self.status); status.addWidget(self.status_sub)
+        self.rec = QLabel(); self.rec.setObjectName("RecLabel"); self.rec.hide()
+        top = QHBoxLayout(); top.setSpacing(10)
+        top.addWidget(self.status); top.addWidget(self.rec); top.addStretch()
+        status.addStretch(); status.addLayout(top); status.addWidget(self.status_sub)
         status.addWidget(self.meter); status.addStretch()
         lay.addLayout(status)
         lay.addStretch()
@@ -321,7 +333,7 @@ class MainWindow(QMainWindow):
         ico = BRAND / "app_icon.png"
         if ico.exists():
             self.setWindowIcon(QIcon(str(ico)))
-        self.setMinimumSize(1180, 720)
+        self.setMinimumSize(1240, 720)   # narrower than this the category chips no longer fit
         self.resize(1360, 820)
 
         self._settings = st = Settings.load()
@@ -336,9 +348,10 @@ class MainWindow(QMainWindow):
         # pages
         self._voice_tab = VoiceTab(st.voice)
         self._sb_tab = SoundboardTab(self._soundboard)
+        self._rec_tab = RecordingsTab(st.record_mode)
         self._settings_tab = SettingsTab(st, self._voice_tab.presets)
         self._stack = QStackedWidget()
-        for page in (self._voice_tab, self._sb_tab, self._settings_tab):
+        for page in (self._voice_tab, self._sb_tab, self._rec_tab, self._settings_tab):
             self._stack.addWidget(page)
 
         self._rail = _Rail()
@@ -371,6 +384,8 @@ class MainWindow(QMainWindow):
         self._sync_ui()
 
         self._hotkey_handles = []
+        self._last_record_key = 0.0
+        self._recording = False
         self._bridge = _HotkeyBridge()
         self._bridge.fired.connect(self._on_hotkey)
         self._bind_global_hotkeys()
@@ -398,6 +413,10 @@ class MainWindow(QMainWindow):
         self._pill.ear_clicked.connect(lambda: self.set_monitor(not self._want_monitor))
         self._pill.mute_clicked.connect(lambda: self.set_muted(not self._engine.mic_muted))
         self._pill.desktop_clicked.connect(lambda: self.set_desktop_audio(not self._engine.desktop_enabled))
+        self._pill.record_clicked.connect(self.toggle_record)
+        self._rec_tab.toggle_clicked.connect(self.toggle_record)
+        self._rec_tab.mode_changed.connect(lambda m: setattr(self._settings, "record_mode", m))
+        self._rec_tab.add_to_soundboard.connect(self._recording_to_soundboard)
         self._panel.desktop_volume_changed.connect(self._engine.set_desktop_volume)
         self._settings_tab.desktop_toggled.connect(self.set_desktop_audio)
         self._settings_tab.desktop_device_changed.connect(self._on_desktop_device)
@@ -440,7 +459,7 @@ class MainWindow(QMainWindow):
     def _goto(self, idx: int):
         self._stack.setCurrentIndex(idx)
         self._rail.select(idx)
-        self._top.search.setEnabled(idx != 2)
+        self._top.search.setEnabled(self._stack.widget(idx) is not self._settings_tab)
         self._on_search(self._top.search.text())
 
     def _on_search(self, text: str):
@@ -549,6 +568,46 @@ class MainWindow(QMainWindow):
         self._engine.mic_muted = on
         self._sync_ui()
 
+    # ── recording
+
+    def toggle_record(self):
+        if self._engine.recorder.active:
+            self._stop_record()
+        else:
+            self._start_record()
+
+    def _start_record(self):
+        mode = self._settings.record_mode
+        # your voice only exists while the voice stream runs
+        if mode != "others" and not self._engine.is_running and not self.power_on():
+            self._pill.record.setChecked(False)
+            return
+        rec = self._engine.recorder
+        ok = rec.start(mode, recordings_dir())
+        self._recording = ok
+        self._pill.record.setChecked(ok)
+        self._rec_tab.set_recording(ok)
+        self._footer.rec.setVisible(ok)
+        if not ok:
+            QMessageBox.warning(self, T("Kayıt başlatılamadı"), str(rec.error))
+
+    def _stop_record(self):
+        rec = self._engine.recorder
+        path = rec.stop()
+        self._recording = False
+        self._pill.record.setChecked(False)
+        self._rec_tab.set_recording(False)
+        self._footer.rec.hide()
+        self._rec_tab.refresh()
+        if rec.error:
+            QMessageBox.warning(self, T("Kayıt yarıda kesildi"), str(rec.error))
+        elif path:
+            self._footer.status_sub.setText(T("Kaydedildi: {name}", name=path.name))
+
+    def _recording_to_soundboard(self, path: str):
+        if self._sb_tab.add_files([path]):
+            self._goto(1)
+
     def _on_hostapi(self, api: str):
         self._settings.hostapi = api
         running = self._engine.is_running
@@ -592,6 +651,15 @@ class MainWindow(QMainWindow):
             self.set_desktop_audio(False)
             self._footer.status_sub.setText(T("Masaüstü sesi yakalanamadı"))
             print("desktop audio error:", err)
+        rec = e.recorder
+        if rec.active:
+            self._rec_tab.set_elapsed(rec.elapsed)
+            label = T("Bilgisayar sesi alınamıyor") if rec.pc_error else T(RECORD_MODES[rec.mode][1])
+            text = f"REC {clock(rec.elapsed)}  {label}"
+            if text != self._footer.rec.text():
+                self._footer.rec.setText(text)
+        elif self._recording:      # the writer stopped by itself (e.g. disk full)
+            self._stop_record()
         rms = e.input_level if e.is_running else 0.0
         out = e.output_level if (e.is_running or e._sound_stream is not None) else 0.0
         # footer meter = what actually goes to the virtual cable (mic + soundboard + desktop)
@@ -605,7 +673,7 @@ class MainWindow(QMainWindow):
             import keyboard
             for h in self._hotkey_handles:
                 try:
-                    keyboard.remove_hotkey(h)
+                    h()                  # every handle is its own remove function
                 except Exception:
                     pass
         except ImportError:
@@ -621,14 +689,27 @@ class MainWindow(QMainWindow):
         st = self._settings
         binds = [(combo, action) for action, combo in st.hotkeys.items() if combo]
         binds += [(combo, f"voice:{key}") for key, combo in st.voice_hotkeys.items() if combo]
+        self._rec_tab.set_shortcut(st.hotkeys.get("toggle_record", ""))
         for combo, action in binds:
             try:
+                if combo == "num *":
+                    # by name this would also match PrtSc and, on Turkish keyboards, the * next to 0
+                    self._hotkey_handles.append(keyboard.hook_key(55, lambda ev, a=action: (
+                        self._bridge.fired.emit(a) if ev.is_keypad and ev.event_type == "down" else None)))
+                    continue
                 self._hotkey_handles.append(
                     keyboard.add_hotkey(combo, lambda a=action: self._bridge.fired.emit(a)))
             except Exception as exc:
                 print(f"kısayol {combo!r} kaydedilemedi: {exc}")
 
     def _on_hotkey(self, action: str):
+        if isinstance(QApplication.activeModalWidget(), HotkeyDialog):
+            return                               # the key is being assigned, not used
+        if action == "toggle_record":            # a held key repeats: only the first press counts
+            now, last = time.monotonic(), self._last_record_key
+            self._last_record_key = now
+            if now - last < 0.6:
+                return
         e = self._engine
         if action.startswith("voice:"):
             self._voice_tab.select(action[6:])
@@ -644,6 +725,7 @@ class MainWindow(QMainWindow):
             "toggle_mute": lambda: self.set_muted(not e.mic_muted),
             "stop_sounds": self._soundboard.stop,
             "toggle_desktop_audio": lambda: self.set_desktop_audio(not e.desktop_enabled),
+            "toggle_record": self.toggle_record,
             "random_voice": self._voice_tab.random_voice,
             "show_window": self._bring_to_front,
         }

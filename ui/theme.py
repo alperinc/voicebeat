@@ -47,10 +47,10 @@ SIGNATURE = {
     "track": "#f1f1f3", "valbox": "#ffffff", "valbox_border": "#dcdce2",
     "switch_off": "#d4d4db", "knob_off": "#ffffff", "dot_off": "#dcdce2",
     "disc0": "#ffffff", "disc1": "#ececef", "disc2": "#d8d8de", "ink": (13, 27, 62), "badge_rim": "#ffffff",
-    # control pill: navy like the frame, orange ring on the mic
+    # control pill: navy bar; mic is an ice-white disc when off, orange with glow when on
     "pill_bg": (8, 23, 63, 245), "pill_border": "#1c3373", "pill_btn": "#122a68", "pill_btn_hover": "#1b377c",
-    "pill_icon": "#dbe3f6",
-    "mic_off0": "#1f3c88", "mic_off1": "#0a1c4d", "mic_off_border": "rgba(255,106,0,170)", "mic_off_icon": "#ffffff",
+    "pill_icon": "#dbe3f6", "pill_btn_on": "rgba(255,106,0,60)",
+    "mic_off0": "#ffffff", "mic_off1": "#dfe6f5", "mic_off_border": "#2f4f9e", "mic_off_icon": "#0b1f52",
     "add_bg": "#ffffff", "add_bg_hover": "#fff4ec", "add_border": "#cfcfd6", "key_chip": "#ececef",
     "footer_bg": "#08173f", "footer_line": "#08173f",   # deep navy: the rail fades into it seamlessly
     "footer_text": "#ffffff", "footer_muted": "#9fb0d6", "footer_hint": "#7086b8",

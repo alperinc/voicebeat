@@ -59,14 +59,22 @@
 - **Light**: warm cream and peach. **Dark**: deep black.
 - Switch with the theme button in the top bar or in Settings → General.
 
+### ⏺️ Recorder
+- One button (or **numpad `*`** by default) starts recording, the same one stops it. No length limit.
+- Three modes: **All sounds** (you + everyone you hear + soundboard), **Only my voice** (with the effect),
+  **Everything but my mic**.
+- Saved as MP3 in `Music\Voice Beat`; play, delete or add a recording to the soundboard in one click.
+- Recording your voice needs the power on, so it is switched on if it was off.
+
 ### ⌨️ Global shortcuts
 ![Shortcuts](docs/screenshots/settings-shortcuts-signature.png)
 
-- **11 system shortcuts** work everywhere, even in-game:
+- **13 system shortcuts** work everywhere, even in-game:
   - Power, voice changer on / off / toggle
   - Hear myself on / off / toggle
   - Mute, stop all sounds
-  - Random voice, bring to front
+  - Start / stop recording
+  - Desktop audio, random voice, bring to front
 - **Voice shortcuts**: bind a key to any voice to switch to it instantly.
 - Click **Add shortcut** and press the key or combination you want.
 
@@ -88,6 +96,8 @@
 - Start audio automatically.
 - Language: English / Türkçe.
 - Theme: Signature / Light / Dark.
+
+See [CHANGELOG.md](CHANGELOG.md) for the development notes.
 
 ## Quick start
 
@@ -130,6 +140,8 @@ Microphone ─► gain ─► RNNoise ─► gate ─► voice chain ─► EQ �
 | `audio/engine.py` | Duplex WASAPI stream, EQ, gate, leveler, limiter, soundboard / desktop mixing, monitor and headphone outputs |
 | `audio/denoise.py` | RNNoise wrapper (DLL in `audio/native`) with a speech-probability gate |
 | `audio/desktop_audio.py` | WASAPI loopback capture of what the PC plays |
+| `audio/recorder.py` | Mixes voice, soundboard and PC audio onto one timeline and streams it to MP3 |
+| `audio/process_loopback.py` | Captures what the PC plays except Voice Beat itself (Windows 10 2004+) |
 | `audio/soundboard.py` | Clip loading, local playback, routing to the virtual mic |
 | `audio/default_mic.py` | Reads / sets the Windows default recording device |
 | `ui/` | PyQt6 interface: voices, soundboard, settings, side panel, custom painted widgets, i18n |
