@@ -125,6 +125,9 @@ If the level meter doesn't move: Settings → Audio → Advanced → <b>MME</b>.
     "Tümünü Durdur": "Stop all",
     "Sol tık: çal / durdur  ·  Sağ tık: kısayol, yeniden adlandır, kaldır  ·  Sesler sanal kabloya ve kulaklığına ayrı ses seviyeleriyle gider (sağ panel).":
         "Left click: play / stop  ·  Right click: shortcut, rename, remove  ·  Sounds go to the virtual cable and your headphones, each with its own volume (right panel).",
+    "Güç açıkken çalışır. Kısayollar sadece numpad tuşlarıdır.":
+        "Works while the power is on. Shortcuts are numpad keys only.",
+    "Güç kapalı — soundboard için önce güç tuşuna bas": "Power is off — turn it on to use the soundboard",
     "{n} ses  ·  bilgisayarından istediğin sesi ekle": "{n} sounds  ·  add any sound from your computer",
     "Henüz ses yok — bilgisayarından ses ekle": "No sounds yet — add some from your computer",
     "Ses Dosyası Seç": "Choose sound files",
@@ -147,6 +150,8 @@ If the level meter doesn't move: Settings → Audio → Advanced → <b>MME</b>.
     "Bir tuşa veya kombinasyona bas…": "Press a key or combination…",
     "Şu anki: {cur}  ·  İptal için Esc": "Current: {cur}  ·  Esc to cancel",
     "yok": "none",
+    "Numpad'den bir tuşa bas…": "Press a numpad key…",
+    "Sadece numpad tuşları: 0-9  .  +  -  *  /  Enter": "Numpad keys only: 0-9  .  +  -  *  /  Enter",
     "İptal": "Cancel",
 
     # settings

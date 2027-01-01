@@ -45,10 +45,11 @@
 
 - Add any **MP3, WAV, OGG or FLAC** from your computer, several at once.
 - Clips play in your headphones **and go to the virtual mic**, so the other side hears them exactly like your voice.
-  This works even while the voice changer is powered off.
+  The soundboard follows the **power** button: power off means no sounds, and turning it off stops what is playing.
 - **Two separate volumes**: *Soundboard → Others* (what they hear) and *Soundboard → Me* (what you hear).
   Blast a track to the lobby at 100% while you listen at 25%.
-- Per-sound **global hotkeys**, rename, remove and stop all.
+- Per-sound **global hotkeys on the numpad** (`0-9 . + - * / Enter`). The number row and the arrow keys never trigger a
+  sound. Rename, remove and stop all.
 
 ### 🖥 Desktop audio
 - Send **whatever your PC plays** (a movie, a game soundtrack, YouTube) to the other side together with your voice
@@ -76,7 +77,7 @@
   - Start / stop recording
   - Desktop audio, random voice, bring to front
 - **Voice shortcuts**: bind a key to any voice to switch to it instantly.
-- Click **Add shortcut** and press the key or combination you want.
+- Click **Add shortcut** and press the key or combination you want. Numpad keys are told apart from the number row.
 
 ### ⚙️ Settings
 | Audio | General |
@@ -144,6 +145,7 @@ Microphone ─► gain ─► RNNoise ─► gate ─► voice chain ─► EQ �
 | `audio/process_loopback.py` | Captures what the PC plays except Voice Beat itself (Windows 10 2004+) |
 | `audio/soundboard.py` | Clip loading, local playback, routing to the virtual mic |
 | `audio/default_mic.py` | Reads / sets the Windows default recording device |
+| `ui/hotkeys.py` | Global shortcuts; tells numpad keys apart from the number row and the arrows |
 | `ui/` | PyQt6 interface: voices, soundboard, settings, side panel, custom painted widgets, i18n |
 | `assets/` | Logos, fonts, banners, voice avatars and soundboard tile art (all replaceable) |
 

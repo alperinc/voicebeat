@@ -128,7 +128,7 @@ class AudioEngine:
 
         self._stream         = None
         self._monitor_stream = None
-        self._sound_stream   = None   # soundboard-only output while power is off
+        self._sound_stream   = None   # desktop-audio-only output while power is off
         self._sound_device   = None
         self._out_ch         = 1
         self._sounds: dict[str, np.ndarray] = {}
@@ -251,11 +251,10 @@ class AudioEngine:
             self._sounds[sound_id] = data.astype(np.float64)
         with self._local_lock:
             self._local_sounds[sound_id] = data.astype(np.float64)
-        self._ensure_sound_stream()
         self._ensure_local_stream()
 
     def set_sound_device(self, device):
-        """Where soundboard audio goes when the voice stream is off (the virtual cable)."""
+        """Where desktop audio goes when the voice stream is off (the virtual cable)."""
         if device != self._sound_device:
             self._sound_device = device
             self._close_sound_stream()
@@ -271,7 +270,7 @@ class AudioEngine:
             self._sound_stream.start()
         except Exception as exc:
             self._sound_stream = None
-            print("soundboard çıkışı açılamadı:", exc)
+            print("masaüstü sesi çıkışı açılamadı:", exc)
 
     def _close_sound_stream(self):
         if self._sound_stream:
@@ -358,6 +357,7 @@ class AudioEngine:
 
     def stop(self):
         self._stop_main()
+        self._close_local_stream()
         if self.desktop_enabled:  # keep desktop audio flowing to the cable while the voice is off
             self._ensure_sound_stream()
 
@@ -439,9 +439,7 @@ class AudioEngine:
             y += self._desktop_buf.pull(frames) * self._desktop_vol
 
     def _sound_cb(self, outdata, frames, t, status):
-        with self._lock:
-            y = self._mix_sounds(frames)
-        self.recorder.push_sounds(y)
+        y = np.zeros(frames)
         self._mix_desktop(y, frames)
         y = self._limiter.process(y).astype(np.float32)
         self.output_level = float(np.sqrt(np.mean(y * y)))

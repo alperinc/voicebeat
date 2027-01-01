@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
 
 from audio import default_mic, desktop_audio
 from audio.settings import Settings
+from .hotkeys import hub
 from .i18n import LANGUAGES, T
 from .icons import ROOT, icon, voice_icon_name
 from .theme import c as tc
@@ -517,8 +518,11 @@ class SettingsTab(QWidget):
             return
         combo = "" if dlg.result_key is HotkeyDialog.CLEARED else dlg.result_key
         kind, key = target
-        if key == "toggle_record" and combo == "*":
-            combo = "num *"                      # the numpad key, not the * next to 0
+        other = hub.owner(combo, key if kind == "sys" else f"voice:{key}") if combo else None
+        if other:
+            QMessageBox.warning(self, T("Kısayol kullanımda"),
+                                T("“{key}” zaten “{name}” için kullanılıyor.", key=combo.upper(), name=other))
+            return
         if kind == "sys":
             self._st.hotkeys[key] = combo
         elif combo:

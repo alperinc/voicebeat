@@ -1,11 +1,10 @@
 import math
-import time
 
 import sounddevice as sd
 from PyQt6.QtCore import Qt, QTimer, QObject, QSize, QRectF, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QAction
 from PyQt6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QComboBox, QFrame,
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QComboBox, QFrame,
     QStackedWidget, QMessageBox, QButtonGroup, QLineEdit, QGraphicsDropShadowEffect,
 )
 
@@ -13,17 +12,18 @@ from audio.engine import AudioEngine
 from audio.settings import Settings
 from audio.soundboard import SoundboardPlayer
 from audio.voices import build_voice
+from .hotkeys import Binding, hub
 from .i18n import T, help_text, set_language
 from . import theme
 from .icons import ACCENT, BRAND, brand, icon, voice_icon_name
 from .theme import c as tc, qc
 from .recordings_tab import MODES as RECORD_MODES, RecordingsTab, clock, recordings_dir
-from .settings_tab import SettingsTab
+from .settings_tab import SYSTEM_SHORTCUTS, SettingsTab
 from .side_panel import SidePanel
 from .soundboard_tab import SoundboardTab
 from .style import app_style, repolish
 from .voice_tab import VoiceTab
-from .widgets import HotkeyDialog, LevelDots, paint_frame_pattern
+from .widgets import LevelDots, paint_frame_pattern
 
 PAGES = (("fa6s.microphone-lines", "Sesler"), ("fa6s.table-cells-large", "Soundboard"),
          ("fa6s.record-vinyl", "Kayıtlar"), ("fa6s.gear", "Ayarlar"))
@@ -383,8 +383,6 @@ class MainWindow(QMainWindow):
                                             self._footer.mon_combo.currentText())
         self._sync_ui()
 
-        self._hotkey_handles = []
-        self._last_record_key = 0.0
         self._recording = False
         self._bridge = _HotkeyBridge()
         self._bridge.fired.connect(self._on_hotkey)
@@ -414,6 +412,8 @@ class MainWindow(QMainWindow):
         self._pill.mute_clicked.connect(lambda: self.set_muted(not self._engine.mic_muted))
         self._pill.desktop_clicked.connect(lambda: self.set_desktop_audio(not self._engine.desktop_enabled))
         self._pill.record_clicked.connect(self.toggle_record)
+        self._sb_tab.power_needed.connect(lambda: self._footer.status_sub.setText(
+            T("Güç kapalı — soundboard için önce güç tuşuna bas")))
         self._rec_tab.toggle_clicked.connect(self.toggle_record)
         self._rec_tab.mode_changed.connect(lambda m: setattr(self._settings, "record_mode", m))
         self._rec_tab.add_to_soundboard.connect(self._recording_to_soundboard)
@@ -505,6 +505,7 @@ class MainWindow(QMainWindow):
 
     def power_on(self) -> bool:
         f = self._footer
+        self._soundboard.stop()          # a restart (new device) drops playing sounds: keep the tiles in step
         result = self._engine.start(f.in_combo.currentData(), f.out_combo.currentData())
         if result is not True:
             self._sync_ui()
@@ -517,6 +518,7 @@ class MainWindow(QMainWindow):
         return True
 
     def power_off(self):
+        self._soundboard.stop()
         self._engine.stop()
         self._sync_ui()
 
@@ -611,6 +613,7 @@ class MainWindow(QMainWindow):
     def _on_hostapi(self, api: str):
         self._settings.hostapi = api
         running = self._engine.is_running
+        self._soundboard.stop()
         self._engine.stop()
         self._engine.set_preferred_api(api)
         self._footer.refresh(use_saved=False)
@@ -668,48 +671,17 @@ class MainWindow(QMainWindow):
 
     # ── hotkeys
 
-    def _unbind_global_hotkeys(self):
-        try:
-            import keyboard
-            for h in self._hotkey_handles:
-                try:
-                    h()                  # every handle is its own remove function
-                except Exception:
-                    pass
-        except ImportError:
-            pass
-        self._hotkey_handles = []
-
     def _bind_global_hotkeys(self):
-        self._unbind_global_hotkeys()
-        try:
-            import keyboard
-        except ImportError:
-            return
         st = self._settings
-        binds = [(combo, action) for action, combo in st.hotkeys.items() if combo]
-        binds += [(combo, f"voice:{key}") for key, combo in st.voice_hotkeys.items() if combo]
+        labels = dict(SYSTEM_SHORTCUTS)
+        binds = [(action, labels.get(action, action), combo) for action, combo in st.hotkeys.items() if combo]
+        binds += [(f"voice:{key}", self._voice_tab.presets[key]["label"], combo)
+                  for key, combo in st.voice_hotkeys.items() if combo and key in self._voice_tab.presets]
+        hub.bind("system", [Binding(action, T(label), combo, lambda a=action: self._bridge.fired.emit(a))
+                            for action, label, combo in binds])
         self._rec_tab.set_shortcut(st.hotkeys.get("toggle_record", ""))
-        for combo, action in binds:
-            try:
-                if combo == "num *":
-                    # by name this would also match PrtSc and, on Turkish keyboards, the * next to 0
-                    self._hotkey_handles.append(keyboard.hook_key(55, lambda ev, a=action: (
-                        self._bridge.fired.emit(a) if ev.is_keypad and ev.event_type == "down" else None)))
-                    continue
-                self._hotkey_handles.append(
-                    keyboard.add_hotkey(combo, lambda a=action: self._bridge.fired.emit(a)))
-            except Exception as exc:
-                print(f"kısayol {combo!r} kaydedilemedi: {exc}")
 
     def _on_hotkey(self, action: str):
-        if isinstance(QApplication.activeModalWidget(), HotkeyDialog):
-            return                               # the key is being assigned, not used
-        if action == "toggle_record":            # a held key repeats: only the first press counts
-            now, last = time.monotonic(), self._last_record_key
-            self._last_record_key = now
-            if now - last < 0.6:
-                return
         e = self._engine
         if action.startswith("voice:"):
             self._voice_tab.select(action[6:])
@@ -749,7 +721,6 @@ class MainWindow(QMainWindow):
             st.save()
         except OSError as exc:
             print("ayarlar kaydedilemedi:", exc)
-        self._unbind_global_hotkeys()
-        self._sb_tab.unbind_hotkeys()
+        hub.stop()
         self._engine.shutdown()
         event.accept()

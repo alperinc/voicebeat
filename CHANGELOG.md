@@ -2,6 +2,19 @@
 
 Newest first.
 
+## 2027-01-01
+
+### Changed
+- Soundboard shortcuts are numpad keys only. Sounds bound to a digit or `+ - * / .` move to the same numpad key;
+  other soundboard shortcuts are removed and need to be set again.
+- The soundboard follows the power button: nothing plays while the power is off, and turning it off stops the sound.
+- A key that is already used by a sound or a system shortcut is refused for the other.
+
+### Fixed
+- Arrow keys and the number row started soundboard sounds (numpad 6 and the right arrow share one scan code).
+- A held shortcut key no longer fires again and again.
+- Sounds on an unplugged drive are no longer dropped from the list; they come back when the drive does.
+
 ## 2026-12-24
 
 ### New: recorder

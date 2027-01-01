@@ -1,7 +1,6 @@
 """Custom painted widgets shared by all pages."""
 import hashlib
 import math
-import threading
 
 from PyQt6.QtCore import Qt, QPoint, QRectF, QPointF, QSize, pyqtSignal
 from PyQt6.QtGui import (
@@ -14,6 +13,7 @@ from PyQt6.QtWidgets import (
 
 from .i18n import T
 from . import theme
+from .hotkeys import hub
 from .icons import ACCENT, ACCENT_LIGHT, asset_image, icon, pixmap
 from .theme import c as tc, ink, qc
 
@@ -555,22 +555,25 @@ class FlowGrid(QWidget):
 # ── hotkey capture ───────────────────────────────────────────────────────────
 
 class HotkeyDialog(QDialog):
-    """Captures a global hotkey with the keyboard library, so names match what it binds."""
-    _got = pyqtSignal(str)
+    """Captures a global shortcut. numpad_only: a single numpad key, anything else is refused."""
+    _got = pyqtSignal(str, bool)
     CLEARED = object()
 
-    def __init__(self, title: str, current: str | None, parent=None):
+    def __init__(self, title: str, current: str | None, parent=None, numpad_only: bool = False):
         super().__init__(parent)
         self.setWindowTitle(T("Kısayol Ata"))
         self.setObjectName("Dialog")
         self.setFixedSize(400, 220)
         self.result_key = None
+        self._numpad_only = numpad_only
         lay = QVBoxLayout(self)
         lay.setContentsMargins(26, 22, 26, 22)
         lay.setSpacing(8)
         t = QLabel(title); t.setObjectName("DialogTitle")
         t.setWordWrap(True)
-        self._prompt = QLabel(T("Bir tuşa veya kombinasyona bas…")); self._prompt.setObjectName("CaptureBox")
+        self._prompt = QLabel(T("Numpad'den bir tuşa bas…") if numpad_only
+                              else T("Bir tuşa veya kombinasyona bas…"))
+        self._prompt.setObjectName("CaptureBox")
         self._prompt.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._prompt.setFixedHeight(56)
         cur = QLabel(T("Şu anki: {cur}  ·  İptal için Esc", cur=current.upper() if current else T("yok")))
@@ -578,30 +581,28 @@ class HotkeyDialog(QDialog):
         row = QHBoxLayout()
         clear = QPushButton(T("Kaldır")); clear.setObjectName("GhostBtn")
         cancel = QPushButton(T("İptal")); cancel.setObjectName("GhostBtn")
+        for b in (clear, cancel):
+            b.setAutoDefault(False)      # Enter can be the shortcut, so it must not press a button
+            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         clear.clicked.connect(self._clear)
         cancel.clicked.connect(self.reject)
         row.addWidget(cur, 1); row.addWidget(clear); row.addWidget(cancel)
         lay.addWidget(t); lay.addWidget(self._prompt); lay.addStretch(); lay.addLayout(row)
-        self._got.connect(self._on_got)
-        threading.Thread(target=self._listen, daemon=True).start()
+        self._got.connect(self._on_got)  # keyboard thread → Qt thread
+        hub.capture(self._got.emit)
+        self.finished.connect(lambda _: hub.capture(None))
 
-    def _listen(self):
-        try:
-            import keyboard
-            hk = keyboard.read_hotkey(suppress=False)
-        except Exception:
-            return
-        try:
-            self._got.emit(hk)
-        except RuntimeError:  # dialog already gone
-            pass
-
-    def _on_got(self, hk: str):
+    def _on_got(self, combo: str, numpad: bool):
         if not self.isVisible():
             return
-        if hk in ("esc", "escape"):
+        if combo in ("esc", "escape"):
             self.reject(); return
-        self.result_key = hk
+        if self._numpad_only:
+            if not numpad:
+                self._prompt.setText(T("Sadece numpad tuşları: 0-9  .  +  -  *  /  Enter"))
+                return
+            combo = combo[combo.index("num "):]      # a held ctrl/shift doesn't matter here
+        self.result_key = combo
         self.accept()
 
     def _clear(self):

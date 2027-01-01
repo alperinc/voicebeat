@@ -33,6 +33,7 @@ class SoundboardPlayer:
         self.save_path = save_path or str(ROOT / "soundboard_data.json")
         self._sounds: dict[str, dict] = {}
         self._engine  = None
+        self._missing: list[dict] = []    # saved sounds whose file can't be opened now (drive unplugged)
 
     def set_engine(self, engine):
         """Wire to AudioEngine so soundboard audio goes to VB-Cable too."""
@@ -60,21 +61,24 @@ class SoundboardPlayer:
         }
         return True, sid
 
-    def toggle(self, sound_id: str):
+    def toggle(self, sound_id: str) -> bool:
+        """Play or stop a sound. False if nothing happened because the power is off."""
+        if not self._engine or not self._engine.is_running:
+            return False
         entry = self._sounds.get(sound_id)
         if not entry:
-            return
+            return True
         ch = entry.get("channel")
         if ch is not None and ch.get_busy():
             ch.stop()
             entry["channel"] = None
-            if self._engine:
-                self._engine.stop_sound(sound_id)
+            self._engine.stop_sound(sound_id)
         else:
             self.stop()                     # one sound at a time: a new one replaces the old
             entry["channel"] = entry["snd"].play()
-            if self._engine and entry["audio_data"] is not None:
+            if entry["audio_data"] is not None:
                 self._engine.play_sound(sound_id, entry["audio_data"].copy(), TARGET_SR)
+        return True
 
     def is_playing(self, sound_id: str) -> bool:
         entry = self._sounds.get(sound_id)
@@ -126,7 +130,7 @@ class SoundboardPlayer:
         data = [
             {"id": sid, "path": v["path"], "name": v["name"], "key": v["key"]}
             for sid, v in self._sounds.items()
-        ]
+        ] + self._missing
         try:
             with open(self.save_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
@@ -140,7 +144,7 @@ class SoundboardPlayer:
             with open(self.save_path, encoding="utf-8") as f:
                 data = json.load(f)
             for item in data:
-                if os.path.exists(item["path"]):
-                    self.load(item["path"], item["name"], item.get("key"), item["id"])
+                if not self.load(item["path"], item["name"], item.get("key"), item["id"])[0]:
+                    self._missing.append(item)
         except Exception:
             pass
